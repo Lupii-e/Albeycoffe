@@ -42,9 +42,12 @@ export async function track(
   ids: string[],
 ): Promise<Pick<Ticket, "id" | "status">[]> {
   if (!ids.length) return [];
-  return db
-    ? unwrap(await db.from("orders").select("id,status").in("id", ids))
-    : local("track", ids);
+  if (!db) return local("track", ids);
+  const {
+    data: { session },
+  } = await db.auth.getSession();
+  if (!session) return [];
+  return unwrap(await db.from("orders").select("id,status").in("id", ids));
 }
 export async function send(
   table_number: string,

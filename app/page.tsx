@@ -13,6 +13,13 @@ import {
 import { db, demo, menus, send, track } from "./data";
 
 import { SearchBar, Photo, Sheet } from "./common";
+
+function orderKey(table: string) {
+  return demo
+    ? "active" + table
+    : `active:${process.env.NEXT_PUBLIC_SUPABASE_URL}:${table}`;
+}
+
 export default function Page() {
   const [table, setTable] = useState<string>();
   const [list, setList] = useState<Menu[]>([]);
@@ -42,16 +49,17 @@ export default function Page() {
       loading = true;
       try {
         const data = await menus();
+        if (!alive) return;
+        setList(data);
+        setReady(true);
         const saved: { id: string; name: string }[] = JSON.parse(
-          localStorage.getItem("active" + seat) || "[]",
+          localStorage.getItem(orderKey(seat)) || "[]",
         );
         const states = await track(saved.map((o) => o.id));
         if (!alive) return;
-        setList(data);
         setError((previous) =>
           previous === "Koneksi terputus." ? "" : previous,
         );
-        setReady(true);
         setActive(
           saved.flatMap((o) => {
             const status = states.find((t) => t.id === o.id)?.status;
@@ -92,7 +100,7 @@ export default function Page() {
   useEffect(() => {
     if (!finished) return;
     const timer = setTimeout(() => {
-      const key = "active" + table;
+      const key = orderKey(table!);
       localStorage.setItem(
         key,
         JSON.stringify(
@@ -131,7 +139,7 @@ export default function Page() {
     setError("");
     try {
       const id = await send(table!, note, cart);
-      const key = "active" + table;
+      const key = orderKey(table!);
       const order = { id, name: cart[0].menu_name };
       setConnected(true);
       setCart([]);
