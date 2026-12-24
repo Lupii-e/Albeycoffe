@@ -11,9 +11,20 @@ import {
   BookOpen,
   ToggleRight,
   QrCode,
+  Clock3,
+  StickyNote,
+  Download,
+  ImagePlus,
+  ArrowRight,
+  CheckCheck,
+  CookingPot,
+  CircleCheck,
+  Inbox,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import QR from "qrcode";
-import { SearchBar, Photo, Sheet } from "./common";
+import { Logo, SearchBar, Photo, Sheet } from "./common";
 import { Menu, Ticket, categories, rupiah } from "./model";
 import { db, demo, menus, orders, advance, stock, remove, save } from "./data";
 const empty: Menu = {
@@ -32,6 +43,8 @@ function editorLabel(m: Menu) {
   return m.id ? "Edit Menu" : "Tambah Menu";
 }
 export default function Staff({ admin }: { admin: boolean }) {
+  const [visible, setVisible] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [allowed, setAllowed] = useState(false),
     [checked, setChecked] = useState(false);
   const [tab, setTab] = useState(admin ? "Kelola Menu" : "Antrean"),
@@ -66,8 +79,10 @@ export default function Staff({ admin }: { admin: boolean }) {
       if (loading) return;
       loading = true;
       try {
-        if (admin) setItems(await menus());
-        else {
+        if (admin) {
+          const data = await menus();
+          if (alive) setItems(data);
+        } else {
           const next = await orders();
           if (!alive) return;
           if (
@@ -79,8 +94,12 @@ export default function Staff({ admin }: { admin: boolean }) {
           }
           known = new Set(next.map((t) => t.id));
           setTickets(next);
-          if (tab === "Stok Menu") setItems(await menus());
+          if (tab === "Stok Menu") {
+            const data = await menus();
+            if (alive) setItems(data);
+          }
         }
+        if (alive) setLoaded(true);
       } catch (e) {
         setError((e as Error).message);
       } finally {
@@ -138,37 +157,64 @@ export default function Staff({ admin }: { admin: boolean }) {
   if (!checked) return null;
   if (!allowed)
     return (
-      <main className="center">
-        <h1>{admin ? "Admin" : "Dapur"}</h1>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const values = new FormData(e.currentTarget);
-            run(async () => {
-              if (!db) throw Error("Konfigurasi Supabase belum lengkap.");
-              const { data, error } = await db.auth.signInWithPassword({
-                email: String(values.get("email")),
-                password: String(values.get("password")),
+      <main className="center login">
+        <section className="entry">
+          <Logo />
+          <h1>{admin ? "Masuk Admin" : "Masuk Dapur"}</h1>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const values = new FormData(e.currentTarget);
+              run(async () => {
+                if (!db) throw Error("Konfigurasi Supabase belum lengkap.");
+                const { data, error } = await db.auth.signInWithPassword({
+                  email: String(values.get("email")),
+                  password: String(values.get("password")),
+                });
+                if (error) throw error;
+                const role = data.user.app_metadata.staff_role;
+                if (role !== "admin" && (admin || role !== "kitchen"))
+                  throw Error("Akses ditolak untuk akun ini.");
               });
-              if (error) throw error;
-              const role = data.user.app_metadata.staff_role;
-              if (role !== "admin" && (admin || role !== "kitchen"))
-                throw Error("Akses ditolak untuk akun ini.");
-            });
-          }}
-        >
-          <input name="email" required type="email" placeholder="Email staf" />
-          <input
-            name="password"
-            required
-            type="password"
-            placeholder="Kata sandi"
-          />
-          <button className="cta" disabled={busy}>
-            Masuk
-          </button>
-        </form>
-        {error && <p role="alert">{error}</p>}
+            }}
+          >
+            <label>
+              Email staf
+              <input
+                autoComplete="username"
+                name="email"
+                required
+                type="email"
+                placeholder="Email staf"
+              />
+            </label>
+            <label>
+              Kata sandi
+              <span className="password">
+                <input
+                  name="password"
+                  required
+                  type={visible ? "text" : "password"}
+                  autoComplete="current-password"
+                  placeholder="Kata sandi"
+                />
+                <button
+                  aria-label={
+                    visible ? "Sembunyikan kata sandi" : "Lihat kata sandi"
+                  }
+                  onClick={() => setVisible(!visible)}
+                  type="button"
+                >
+                  {visible ? <EyeOff /> : <Eye />}
+                </button>
+              </span>
+            </label>
+            <button className="cta" disabled={busy}>
+              {busy ? "Memeriksa…" : "Masuk"} <ArrowRight size={18} />
+            </button>
+          </form>
+          {error && <p role="alert">{error}</p>}
+        </section>
       </main>
     );
   const done = tab === "Selesai";
@@ -183,12 +229,16 @@ export default function Staff({ admin }: { admin: boolean }) {
     : ["Antrean", "Selesai", "Stok Menu"];
   return (
     <main className={admin ? "admin" : "kitchen"}>
-      {admin && <h2 className="brand">Albey Coffe</h2>}
+      <div className="brand">
+        <Logo />
+      </div>
       <header>
         <h1>{admin ? tab : "Dapur"}</h1>
         <div className="row">
           {!admin && (
             <button
+              className="icon"
+              title={ring ? "Matikan suara" : "Aktifkan suara"}
               aria-label="Tes suara"
               aria-pressed={ring}
               onClick={() =>
@@ -209,7 +259,11 @@ export default function Staff({ admin }: { admin: boolean }) {
             </button>
           )}
           {db ? (
-            <button aria-label="Keluar" onClick={() => db?.auth.signOut()}>
+            <button
+              className="icon"
+              aria-label="Keluar"
+              onClick={() => db?.auth.signOut()}
+            >
               <LogOut />
             </button>
           ) : (
@@ -219,17 +273,22 @@ export default function Staff({ admin }: { admin: boolean }) {
       </header>
       <nav>
         {tabs.map((title, i) => {
-          const Icon = [BookOpen, ToggleRight, QrCode][i];
+          const Icon = (
+            admin
+              ? [BookOpen, ToggleRight, QrCode]
+              : [Inbox, CheckCheck, ToggleRight]
+          )[i];
           return (
             <button
               key={title}
               aria-pressed={title === tab}
               onClick={() => {
                 setQuery("");
+                if (title !== tab) setLoaded(false);
                 setTab(title);
               }}
             >
-              {admin && <Icon size={18} />}
+              <Icon size={18} />
               {title}
             </button>
           );
@@ -245,66 +304,123 @@ export default function Staff({ admin }: { admin: boolean }) {
       {tab === "QR Meja" ? (
         <Codes />
       ) : tab === "Antrean" || done ? (
-        <section>
-          <h2>{done ? "Selesai hari ini" : "Pesanan masuk"}</h2>
-          {!queue.length && <p>Belum ada pesanan.</p>}
-          {queue.map((o) => (
-            <article key={o.id}>
-              <div className="row">
-                <h2>MEJA {o.table_number}</h2>
-                <small>
-                  {Math.max(
-                    0,
-                    Math.floor((Date.now() - Date.parse(o.created_at)) / 60000),
-                  )}
-                  m
-                </small>
+        <section key={tab} className="queue">
+          <div className="row">
+            <h2>{done ? "Selesai hari ini" : "Pesanan masuk"}</h2>
+            {loaded && <b>{queue.length} pesanan</b>}
+          </div>
+          {!loaded ? (
+            <div className="skeleton" />
+          ) : (
+            !queue.length && (
+              <div className="empty">
+                {done ? <CircleCheck /> : <CookingPot />}
+                <h3>{done ? "Belum ada pesanan selesai" : "Antrean kosong"}</h3>
+                {!done && <p>Pesanan baru akan muncul di sini.</p>}
               </div>
-              <div className={"state " + o.status}>
-                {o.status === "new"
-                  ? "Baru Masuk"
-                  : done
-                    ? "Selesai"
-                    : "Sedang Dibuat"}
-              </div>
-              {o.order_items.map((l, i) => (
-                <div className="my-3" key={i}>
-                  <strong>
-                    {l.qty} × {l.menu_name}
-                  </strong>
-                  <p>{l.selected_variant.join(" · ")}</p>
+            )
+          )}
+          <div className="tickets">
+            {queue.map((o) => (
+              <article key={o.id} className={"ticket " + o.status}>
+                <div className="row">
+                  <h2>MEJA {o.table_number}</h2>
+                  <small>
+                    <Clock3 size={15} />
+                    {new Date(o.created_at).toLocaleTimeString("id-ID", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      timeZone: "Asia/Jakarta",
+                    })}{" "}
+                    ·{" "}
+                    {Math.max(
+                      0,
+                      Math.floor(
+                        (Date.now() - Date.parse(o.created_at)) / 60000,
+                      ),
+                    )}
+                    m
+                  </small>
                 </div>
-              ))}
-              {o.note && <div className="note">{o.note}</div>}
-              {!done && (
-                <button
-                  className="cta"
-                  disabled={busy}
-                  onClick={() => run(() => advance(o))}
-                >
-                  {o.status === "new" ? "Mulai Buat" : "Selesai & Antar"}
-                </button>
-              )}
-            </article>
-          ))}
+                <div className={"state " + o.status}>
+                  {o.status === "new"
+                    ? "Baru Masuk"
+                    : done
+                      ? "Selesai"
+                      : "Sedang Dibuat"}
+                </div>
+                {o.order_items.map((l, i) => (
+                  <div className="ticket-item" key={i}>
+                    <b>{l.qty}×</b>
+                    <div>
+                      <strong>{l.menu_name}</strong>
+                      <p>{l.selected_variant.join(" · ")}</p>
+                    </div>
+                  </div>
+                ))}
+                {o.note && (
+                  <div className="note">
+                    <StickyNote size={18} />
+                    {o.note}
+                  </div>
+                )}
+                {!done && (
+                  <button
+                    className="cta"
+                    disabled={busy}
+                    onClick={() => run(() => advance(o))}
+                  >
+                    {o.status === "new" ? (
+                      <>
+                        <CookingPot size={19} />
+                        Mulai Buat
+                      </>
+                    ) : (
+                      <>
+                        <CheckCheck size={19} />
+                        Selesai & Antar
+                      </>
+                    )}
+                  </button>
+                )}
+              </article>
+            ))}
+          </div>
         </section>
       ) : (
         <>
           <div className="toolbar">
-            <SearchBar change={setQuery} />
+            <SearchBar value={query} change={setQuery} />
             {tab === "Kelola Menu" && (
               <button className="cta" onClick={() => setEdit(empty)}>
                 <Plus size={18} /> Tambah Menu
               </button>
             )}
           </div>
-          <section className="inventory">
+          <section key={tab} className="inventory">
+            {!loaded ? (
+              <div className="skeleton" />
+            ) : (
+              !items.some((m) =>
+                m.name.toLowerCase().includes(query.trim().toLowerCase()),
+              ) && (
+                <div className="empty">
+                  <BookOpen />
+                  <h3>
+                    {items.length ? "Menu tidak ditemukan" : "Belum ada menu"}
+                  </h3>
+                </div>
+              )
+            )}
             {items
-              .filter((m) => m.name.toLowerCase().includes(query))
+              .filter((m) =>
+                m.name.toLowerCase().includes(query.trim().toLowerCase()),
+              )
               .map((m) => (
                 <article key={m.id}>
                   <Photo menu={m} />
                   <div className="grow">
+                    <small>{m.category}</small>
                     <h3>{m.name}</h3>
                     <p>{rupiah(m.price)}</p>
                     {tab === "Kelola Menu" && (
@@ -312,7 +428,7 @@ export default function Staff({ admin }: { admin: boolean }) {
                         aria-label={"Edit " + m.name}
                         onClick={() => setEdit(m)}
                       >
-                        <Pencil size={17} /> Edit
+                        <Pencil size={14} /> Edit
                       </button>
                     )}
                   </div>
@@ -332,7 +448,10 @@ export default function Staff({ admin }: { admin: boolean }) {
         </>
       )}
       {edit && (
-        <Sheet close={() => !busy && setEdit(undefined)}>
+        <Sheet
+          label={editorLabel(edit)}
+          close={() => !busy && setEdit(undefined)}
+        >
           <h2>{editorLabel(edit)}</h2>
           <Editor
             menu={edit}
@@ -386,24 +505,32 @@ function Codes() {
   }, [count]);
   return (
     <>
-      <label>
-        Jumlah meja
-        <input
-          type="number"
-          min={1}
-          max={99}
-          value={count || ""}
-          onChange={(e) =>
-            setCount(Math.min(99, Math.max(0, Math.floor(+e.target.value))))
-          }
-        />
-      </label>
-      <p>QR menggunakan alamat {location.origin}</p>
-      <div className="products">
+      <div className="code-settings">
+        <label>
+          Jumlah meja
+          <input
+            type="number"
+            min={1}
+            max={99}
+            value={count || ""}
+            onChange={(e) =>
+              setCount(Math.min(99, Math.max(0, Math.floor(+e.target.value))))
+            }
+          />
+        </label>
+        <p>
+          Alamat menu
+          <br />
+          <b>{location.origin}</b>
+        </p>
+      </div>
+      <div className="codes">
         {codes.map((src, i) => (
           <a key={i} download={"Meja-" + (i + 1) + ".png"} href={src}>
             <img src={src} alt="QR" />
-            Unduh Meja {String(i + 1).padStart(2, "0")}
+            <span>
+              <Download size={16} /> Unduh Meja {String(i + 1).padStart(2, "0")}
+            </span>
           </a>
         ))}
       </div>
@@ -419,8 +546,17 @@ function Editor({
   submit: (m: Menu, file?: File) => void;
   busy: boolean;
 }) {
-  const [groups, setGroups] = useState(menu.variants ?? []);
+  const [groups, setGroups] = useState(() =>
+    structuredClone(menu.variants ?? []),
+  );
   const [file, setFile] = useState<File>();
+  const [preview, setPreview] = useState(menu.image_url);
+  useEffect(() => {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
   function update() {
     setGroups(structuredClone(groups));
   }
@@ -461,34 +597,41 @@ function Editor({
           defaultValue={menu.description}
         />
       </label>
-      <label>
-        Foto
+      <label className="upload">
+        {preview ? (
+          <img alt="Pratinjau" src={preview} />
+        ) : (
+          <ImagePlus size={28} />
+        )}{" "}
+        {preview ? "Ganti foto" : "Unggah foto"}
         <input
           type="file"
           accept="image/*"
           onChange={(e) => setFile(e.target.files?.[0])}
         />
       </label>
-      <label>
-        Harga (Rp)
-        <input
-          name="price"
-          type="number"
-          required
-          min={0}
-          max={10000000}
-          defaultValue={menu.price}
-        />
-      </label>
-      <label>
-        Kategori
-        <select name="category" defaultValue={menu.category}>
-          {categories.map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </select>
-      </label>
-      <label>
+      <div className="edit-pair">
+        <label>
+          Harga (Rp)
+          <input
+            name="price"
+            type="number"
+            required
+            min={0}
+            max={10000000}
+            defaultValue={menu.price}
+          />
+        </label>
+        <label>
+          Kategori
+          <select name="category" defaultValue={menu.category}>
+            {categories.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <label className="available">
         <input
           name="stock"
           type="checkbox"
@@ -516,6 +659,7 @@ function Editor({
               <Trash2 />
             </button>
           </div>
+          <small>Nama opsi dan tambahan harga (Rp)</small>
           {g.options.map((o, j) => (
             <div className="row" key={j}>
               <input
@@ -565,6 +709,7 @@ function Editor({
       ))}
       <button
         type="button"
+        className="add-group"
         onClick={() =>
           setGroups([
             ...groups,

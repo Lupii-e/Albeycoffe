@@ -1,0 +1,482 @@
+import { useEffect, useState, useRef } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Heart,
+  Minus,
+  Plus,
+  ShoppingBag,
+  SlidersHorizontal,
+  Coffee,
+  Utensils,
+} from "lucide-react";
+import { categories, lineFor, Line, Menu, rupiah } from "./model";
+import { Photo, SearchBar, Sheet } from "./common";
+
+const campaigns = [
+  {
+    name: "Kopi Susu Aren",
+    image: "aren",
+    copy: "Espresso, susu, dan manisnya gula aren.",
+  },
+  {
+    name: "Matcha Latte",
+    image: "matcha",
+    copy: "Matcha Jepang berpadu dengan lembutnya susu.",
+  },
+  {
+    name: "Butter Croissant",
+    image: "croissant",
+    copy: "Lapisan pastry renyah untuk teman ngopi.",
+  },
+];
+type OpenProduct = (menu: Menu) => void;
+export function Promo({ list, visit }: { list: Menu[]; visit: OpenProduct }) {
+  const [index, setIndex] = useState(0);
+  const origin = useRef(0);
+  const slides = campaigns.flatMap((c) => {
+    const menu = list.find(
+      (m) => m.is_available && m.name.toLowerCase() === c.name.toLowerCase(),
+    );
+    return menu ? [{ ...c, menu }] : [];
+  });
+  if (!slides.length) {
+    const first = list.find((m) => m.is_available && m.image_url);
+    if (!first) return null;
+    return (
+      <button className="promo custom" onClick={() => visit(first)}>
+        <img src={first.image_url} alt="" />
+        <span>
+          <small>Pilihan Albey</small>
+          <b>{first.name}</b>
+          <strong>
+            Lihat menu <ArrowRight />
+          </strong>
+        </span>
+      </button>
+    );
+  }
+  const current = index % slides.length;
+  const slide = slides[current];
+  function move(delta: number) {
+    setIndex((current + delta + slides.length) % slides.length);
+  }
+  return (
+    <section
+      className="banner"
+      aria-label="Pilihan Albey"
+      onTouchStart={(e) => (origin.current = e.touches[0].clientX)}
+      onTouchEnd={(e) => {
+        const distance = e.changedTouches[0].clientX - origin.current;
+        if (Math.abs(distance) > 48) move(distance < 0 ? 1 : -1);
+      }}
+    >
+      <button
+        key={slide.name}
+        className={"promo " + slide.image}
+        onClick={() => visit(slide.menu)}
+      >
+        <img alt="" src={"/" + slide.image + ".webp"} fetchPriority="high" />
+        <span>
+          <small>
+            {slide.menu.category === "Snack" ? (
+              <Utensils size={16} />
+            ) : (
+              <Coffee size={16} />
+            )}{" "}
+            Pilihan Albey
+          </small>
+          <b>{slide.name}</b>
+          <em>{slide.copy}</em>
+          <strong>
+            Pesan sekarang <ArrowRight size={17} />
+          </strong>
+        </span>
+      </button>
+      {slides.length > 1 && (
+        <>
+          <div className="dots">
+            {slides.map((c, i) => (
+              <button
+                key={c.name}
+                aria-label={"Tampilkan " + c.name}
+                aria-pressed={i === current}
+                onClick={() => setIndex(i)}
+              />
+            ))}
+          </div>
+          <div className="arrows">
+            <button aria-label="Sebelumnya" onClick={() => move(-1)}>
+              <ChevronLeft />
+            </button>
+            <button aria-label="Berikutnya" onClick={() => move(1)}>
+              <ChevronRight />
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+export function Counter({
+  value,
+  onChange,
+  min = 1,
+  busy = false,
+}: {
+  value: number;
+  onChange: (n: number) => void;
+  min?: number;
+  busy?: boolean;
+}) {
+  return (
+    <div className="counter">
+      <button
+        aria-label="Kurangi jumlah"
+        disabled={busy || value <= min}
+        onClick={() => onChange(value - 1)}
+      >
+        <Minus />
+      </button>
+      <b key={value}>{value}</b>
+      <button
+        aria-label="Tambah jumlah"
+        disabled={busy || value >= 99}
+        onClick={() => onChange(value + 1)}
+      >
+        <Plus />
+      </button>
+    </div>
+  );
+}
+export function Favorite({
+  menu,
+  saved,
+  toggle,
+}: {
+  menu: Menu;
+  saved: boolean;
+  toggle: OpenProduct;
+}) {
+  return (
+    <button
+      aria-label={"Favorit " + menu.name}
+      aria-pressed={saved}
+      className="icon favorite"
+      onClick={() => toggle(menu)}
+    >
+      <Heart size={19} fill={saved ? "currentColor" : "none"} />
+    </button>
+  );
+}
+type Actions = {
+  add: (line: Line) => void;
+  toggle: OpenProduct;
+  favorites: string[];
+};
+export function ProductPage({
+  menu,
+  back,
+  add,
+  toggle,
+  favorites,
+  already,
+}: { menu: Menu; back: () => void; already: number } & Actions) {
+  const [choice, setChoice] = useState(
+    menu.variants?.map((g) => g.options[0].label) ?? [],
+  );
+  const [qty, setQty] = useState(1);
+  const line = menu.is_available ? lineFor(menu, choice, qty) : null;
+  const valid = already + qty <= 99;
+  return (
+    <main className="product-page">
+      <div className="row">
+        <button className="icon" onClick={back} aria-label="Kembali ke menu">
+          <ArrowLeft />
+        </button>
+        <h1>Detail Menu</h1>
+        <Favorite
+          menu={menu}
+          saved={favorites.includes(menu.id)}
+          toggle={toggle}
+        />
+      </div>
+      <section>
+        <div className="large-photo">
+          <Photo menu={menu} />
+        </div>
+        <div className="summary">
+          <small>{menu.category}</small>
+          <h2>{menu.name}</h2>
+          <p>{menu.description}</p>
+          <div className="row price">
+            <strong>{rupiah(line?.unit_price ?? menu.price)}</strong>
+            <Counter value={qty} onChange={setQty} />
+          </div>
+          {menu.variants?.map((g, i) => (
+            <fieldset key={i}>
+              <legend>{g.group}</legend>
+              <div className="variants">
+                {g.options.map((o) => (
+                  <button
+                    key={o.label}
+                    aria-pressed={choice[i] === o.label}
+                    onClick={() =>
+                      setChoice(choice.map((v, j) => (j === i ? o.label : v)))
+                    }
+                  >
+                    <span>
+                      {o.label}
+                      {o.extra_price > 0 && (
+                        <small> +{rupiah(o.extra_price)}</small>
+                      )}
+                    </span>
+                    {choice[i] === o.label && <Check size={16} />}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+          <div className="product-action">
+            <button
+              disabled={!line || !valid}
+              className="cta"
+              onClick={() => line && add(line)}
+            >
+              <ShoppingBag size={19} />
+              {!line
+                ? "Habis"
+                : !valid
+                  ? "Maksimal 99 per menu"
+                  : "Tambah · " + rupiah(line.unit_price * qty)}
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+const sorts = ["Urutan awal", "Harga terendah", "Harga tertinggi", "Nama A–Z"];
+function animateAddition(button: HTMLButtonElement) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const photo = button
+    .closest("article")
+    ?.querySelector<HTMLImageElement>(".thumb img");
+  if (!photo) return;
+  const source = photo.getBoundingClientRect();
+  requestAnimationFrame(() => {
+    const cart = document.querySelector(".cart-count");
+    if (!cart) return;
+    const dest = cart.getBoundingClientRect();
+    const preview = photo.cloneNode() as HTMLImageElement;
+    preview.className = "cart-preview";
+    preview.setAttribute("aria-hidden", "true");
+    document.body.appendChild(preview);
+    const x = source.x + source.width / 2 - 26,
+      y = source.y + source.height / 2 - 26;
+    const tx = dest.x + dest.width / 2 - 26,
+      ty = dest.y + dest.height / 2 - 26;
+    const flight = preview.animate(
+      [
+        { transform: `translate(${x}px,${y}px) scale(.7)`, opacity: 0 },
+        {
+          transform: `translate(${x}px,${y - 24}px) scale(1)`,
+          opacity: 1,
+          offset: 0.24,
+        },
+        { transform: `translate(${tx}px,${ty}px) scale(.35)`, opacity: 0 },
+      ],
+      { duration: 530, easing: "cubic-bezier(.2,.55,.35,1)" },
+    );
+    flight.onfinish = () => preview.remove();
+    flight.oncancel = () => preview.remove();
+  });
+}
+
+export function MenuGrid({
+  list,
+  visit,
+  add,
+  toggle,
+  favorites,
+  onlySaved,
+  counts,
+  last,
+  ready,
+}: {
+  list: Menu[];
+  visit: OpenProduct;
+  onlySaved: boolean;
+  counts: Map<string, number>;
+  last: string;
+  ready: boolean;
+} & Actions) {
+  const [cat, setCat] = useState("Semua"),
+    [query, setQuery] = useState("");
+  const [sort, setSort] = useState(0),
+    [available, setAvailable] = useState(false),
+    [filters, setFilters] = useState(false);
+  const filtered = list.filter(
+    (m) =>
+      (cat === "Semua" || m.category === cat) &&
+      (!onlySaved || favorites.includes(m.id)) &&
+      (!available || m.is_available) &&
+      m.name.toLowerCase().includes(query.trim().toLowerCase()),
+  );
+  if (sort === 1) filtered.sort((a, b) => a.price - b.price);
+  if (sort === 2) filtered.sort((a, b) => b.price - a.price);
+  if (sort === 3) filtered.sort((a, b) => a.name.localeCompare(b.name, "id"));
+  return (
+    <>
+      <div className="tools">
+        <div className="find">
+          <SearchBar change={setQuery} value={query} />
+          <button
+            aria-label="Filter dan urutkan"
+            aria-pressed={!!sort || available}
+            className="icon filter"
+            onClick={() => setFilters(true)}
+          >
+            <SlidersHorizontal size={20} />
+          </button>
+        </div>
+        <nav className="tiles" aria-label="Kategori">
+          {["Semua", ...categories].map((c, i) => (
+            <button key={c} aria-pressed={c === cat} onClick={() => setCat(c)}>
+              <span>
+                <img alt="" src={"/category-" + i + ".webp"} />
+              </span>
+              {c}
+            </button>
+          ))}
+        </nav>
+      </div>
+      <div className="row menu-heading">
+        <h2>
+          {onlySaved
+            ? "Favorit saya"
+            : query
+              ? "Hasil pencarian"
+              : cat === "Semua"
+                ? "Semua Menu"
+                : cat}
+        </h2>
+        <p>{ready && filtered.length + " menu"}</p>
+      </div>
+      {!ready ? (
+        <div className="products">
+          {[0, 1, 2, 3].map((i) => (
+            <div className="skeleton" key={i} />
+          ))}
+        </div>
+      ) : (
+        <div className="products" key={cat + sort + onlySaved}>
+          {filtered.map((m, i) => {
+            const qty = counts.get(m.id) ?? 0;
+            return (
+              <article
+                className="product"
+                key={m.id}
+                style={{ animationDelay: Math.min(i, 7) * 35 + "ms" }}
+              >
+                <button
+                  className="product-info"
+                  onClick={() => visit(m)}
+                  aria-label={"Lihat " + m.name}
+                >
+                  <span className="thumb">
+                    <Photo menu={m} />
+                    {!m.is_available && <span className="sold">Habis</span>}
+                  </span>
+                  <span className="product-name">{m.name}</span>
+                  <span className="description">{m.description}</span>
+                </button>
+                <Favorite
+                  menu={m}
+                  saved={favorites.includes(m.id)}
+                  toggle={toggle}
+                />
+                <div className="row">
+                  <strong>{rupiah(m.price)}</strong>
+                  <button
+                    className={"quick" + (qty ? " chosen" : "")}
+                    disabled={!m.is_available || qty >= 99}
+                    aria-label={"Tambah " + m.name}
+                    onClick={(e) => {
+                      if (m.variants?.length) {
+                        visit(m);
+                        return;
+                      }
+                      animateAddition(e.currentTarget);
+                      add(lineFor(m, []));
+                    }}
+                  >
+                    {qty > 0 && <b key={qty}>{qty}</b>}
+                    <span>{last === m.id ? <Check /> : <Plus />}</span>
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+      {ready && !filtered.length && (
+        <div className="empty">
+          {onlySaved && !favorites.length ? (
+            <>
+              <Heart />
+              <h3>Belum ada favorit</h3>
+              <p>Ketuk hati pada menu yang kamu suka.</p>
+            </>
+          ) : (
+            <>
+              <h3>Menu tidak ditemukan</h3>
+              <button
+                onClick={() => {
+                  setCat("Semua");
+                  setQuery("");
+                  setSort(0);
+                  setAvailable(false);
+                }}
+              >
+                Atur ulang pencarian
+              </button>
+            </>
+          )}
+        </div>
+      )}
+      {filters && (
+        <Sheet label="Filter dan urutkan" close={() => setFilters(false)}>
+          <h2>Urutkan menu</h2>
+          {sorts.map((s, i) => (
+            <button
+              key={s}
+              className="sort row"
+              aria-pressed={sort === i}
+              onClick={() => setSort(i)}
+            >
+              {s}
+              {sort === i && <Check />}
+            </button>
+          ))}
+          <label className="available">
+            <input
+              type="checkbox"
+              checked={available}
+              onChange={(e) => setAvailable(e.target.checked)}
+            />
+            Hanya menu tersedia
+          </label>
+          <button className="cta" onClick={() => setFilters(false)}>
+            Tampilkan {filtered.length} menu
+          </button>
+        </Sheet>
+      )}
+    </>
+  );
+}

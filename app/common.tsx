@@ -1,13 +1,25 @@
+import { useEffect, useRef } from "react";
 import { Search, X, Coffee } from "lucide-react";
 import { Menu } from "./model";
-export function SearchBar({ change }: { change: (s: string) => void }) {
+export function Logo() {
+  return <img className="logo" src="/logo.webp" alt="Albey Coffe" />;
+}
+export function SearchBar({
+  change,
+  value,
+}: {
+  change: (s: string) => void;
+  value?: string;
+}) {
   return (
     <label className="search">
-      <Search size={19} />
+      <Search size={20} />
       <input
+        aria-label="Cari menu"
         placeholder="Cari menu..."
         type="search"
-        onChange={(e) => change(e.target.value.trim().toLowerCase())}
+        value={value}
+        onChange={(e) => change(e.target.value)}
       />
     </label>
   );
@@ -24,23 +36,37 @@ export function Photo({ menu }: { menu: Menu }) {
 export function Sheet({
   children,
   close,
+  label,
 }: {
   children: React.ReactNode;
   close: () => void;
+  label: string;
 }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
   return (
-    <div className="overlay" onClick={close}>
-      <section
-        role="dialog"
-        aria-modal="true"
-        className="sheet"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <button aria-label="Tutup" className="close" onClick={close}>
-          <X />
+    <dialog
+      aria-label={label}
+      ref={ref}
+      className="sheet"
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+      onClick={(e) => {
+        if (e.target === ref.current) close();
+      }}
+    >
+      <div className="sheet-inner">
+        <button aria-label="Tutup" className="icon close" onClick={close}>
+          <X size={21} />
         </button>
         {children}
-      </section>
-    </div>
+      </div>
+    </dialog>
   );
 }

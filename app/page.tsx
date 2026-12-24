@@ -1,18 +1,22 @@
 "use client";
-import { useEffect, useState } from "react";
-import { Plus, Minus, ArrowRight, LockKeyhole, ScanQrCode } from "lucide-react";
+import { useEffect, useState, useRef } from "react";
 import {
-  categories,
-  lineFor,
-  Menu,
-  Line,
-  rupiah,
-  statusText,
-  Ticket,
-} from "./model";
+  Plus,
+  Heart,
+  ShoppingBag,
+  ArrowRight,
+  LockKeyhole,
+  ScanQrCode,
+  ReceiptText,
+  Trash2,
+  Check,
+  ArrowLeft,
+} from "lucide-react";
+import { Menu, Line, rupiah, statusText, Ticket } from "./model";
 import { db, demo, menus, send, track } from "./data";
 
-import { SearchBar, Photo, Sheet } from "./common";
+import { Promo, MenuGrid, Counter, ProductPage } from "./catalog";
+import { Logo, Photo, Sheet } from "./common";
 
 function orderKey(table: string) {
   return demo
@@ -23,12 +27,68 @@ function orderKey(table: string) {
 export default function Page() {
   const [table, setTable] = useState<string>();
   const [list, setList] = useState<Menu[]>([]);
-  const [cat, setCat] = useState("Semua"),
-    [query, setQuery] = useState("");
   const [cart, setCart] = useState<Line[]>([]),
     [open, setOpen] = useState(false);
-  const [choice, setChoice] = useState<string[]>([]),
-    [item, setItem] = useState<Menu>();
+  const [detail, setDetail] = useState<string | null>(null);
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [onlySaved, setOnlySaved] = useState(false);
+  const [last, setLast] = useState("");
+  const timerRef = useRef<number>(0);
+  const scroll = useRef(0);
+  useEffect(() => {
+    function route() {
+      const id = new URLSearchParams(location.search).get("menu");
+      setDetail(id);
+      requestAnimationFrame(() => window.scrollTo(0, id ? 0 : scroll.current));
+    }
+    route();
+    setFavorites(JSON.parse(localStorage.getItem("albey-favorites") || "[]"));
+    const seat = new URLSearchParams(location.search).get("meja");
+    if (seat)
+      setCart(
+        JSON.parse(
+          sessionStorage.getItem(orderKey(seat.padStart(2, "0")) + ":cart") ||
+            "[]",
+        ),
+      );
+    history.scrollRestoration = "manual";
+    window.addEventListener("popstate", route);
+    return () => {
+      window.removeEventListener("popstate", route);
+      window.clearTimeout(timerRef.current);
+      history.scrollRestoration = "auto";
+    };
+  }, []);
+  useEffect(() => {
+    if (table)
+      sessionStorage.setItem(orderKey(table) + ":cart", JSON.stringify(cart));
+  }, [cart, table]);
+  function toggle(m: Menu) {
+    const ids = favorites.includes(m.id)
+      ? favorites.filter((id) => id !== m.id)
+      : [...favorites, m.id];
+    setFavorites(ids);
+    localStorage.setItem("albey-favorites", JSON.stringify(ids));
+  }
+  function visit(m: Menu) {
+    scroll.current = window.scrollY;
+    history.pushState(
+      { fromCatalog: true },
+      "",
+      "/?meja=" + table + "&menu=" + m.id,
+    );
+    setDetail(m.id);
+    window.scrollTo(0, 0);
+  }
+  function back() {
+    if (history.state?.fromCatalog) {
+      history.back();
+      return;
+    }
+    history.replaceState(null, "", "/?meja=" + table);
+    setDetail(null);
+    window.scrollTo(0, scroll.current);
+  }
   const [note, setNote] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
@@ -122,8 +182,11 @@ export default function Page() {
           JSON.stringify(line.selected_variant),
     );
     if (index < 0) setCart([...cart, line]);
-    else change(index, 1);
-    setItem(undefined);
+    else change(index, line.qty);
+    setLast(line.menu_id);
+    window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => setLast(""), 950);
+    if (detail) back();
   }
   function change(index: number, delta: number) {
     setCart(
@@ -145,6 +208,12 @@ export default function Page() {
       setCart([]);
       setOpen(false);
       setNote("");
+      window.scrollTo({
+        top: 0,
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      });
       setActive((prev) => [...prev, { ...order, status: "new" }]);
       localStorage.setItem(
         key,
@@ -159,196 +228,228 @@ export default function Page() {
       setBusy(false);
     }
   }
-  if (table === undefined) return null;
+  if (table === undefined)
+    return (
+      <main className="center">
+        <Logo />
+      </main>
+    );
   if (!table)
     return (
       <main className="center">
-        <ScanQrCode size={52} />
-        <h1>Albey Coffe</h1>
-        <p>Scan QR di meja untuk membuka menu.</p>
-        {demo && (
-          <>
-            <a className="cta" href="/?meja=05">
-              Coba Meja 05
-            </a>
-            <div className="row">
-              <a href="/dapur">Dapur</a>
-              <a href="/admin">Admin</a>
-            </div>
-            <small>Demo lokal</small>
-          </>
-        )}
+        <section className="entry">
+          <Logo />
+          <ScanQrCode size={48} />
+          <h1>Scan QR di meja</h1>
+          <p>Buka kamera HP dan arahkan ke kode QR untuk melihat menu.</p>
+          {demo && (
+            <>
+              <a className="cta" href="/?meja=05">
+                Coba Meja 05
+              </a>
+              <div className="row">
+                <a href="/dapur">Dapur</a>
+                <a href="/admin">Admin</a>
+              </div>
+              <small>Demo lokal</small>
+            </>
+          )}
+        </section>
       </main>
     );
-  const filtered = list.filter(
-    (m) =>
-      (cat === "Semua" || m.category === cat) &&
-      m.name.toLowerCase().includes(query),
+  const total = cart.reduce((sum, l) => sum + l.qty * l.unit_price, 0);
+  const count = cart.reduce((sum, l) => sum + l.qty, 0);
+  const counts = new Map<string, number>();
+  for (const l of cart)
+    counts.set(l.menu_id, (counts.get(l.menu_id) ?? 0) + l.qty);
+  const selected = list.find((m) => m.id === detail);
+  const sold = cart.some(
+    (l) => !list.find((m) => m.id === l.menu_id)?.is_available,
   );
-  const total = cart.reduce((n, l) => n + l.qty * l.unit_price, 0);
+  const actions = { add, favorites, toggle };
+  function showCart() {
+    setError("");
+    setOpen(true);
+  }
   return (
-    <main className="catalog">
-      <header>
-        <h1>Albey Coffe</h1>
-        <b className="badge">
-          <LockKeyhole size={14} />
-          Meja {table}
-        </b>
-      </header>
-      {active.map((o) => (
-        <div className="progress" key={o.id}>
-          <i />
-          {statusText[o.status]} · {o.name}
-        </div>
-      ))}
-      <SearchBar change={setQuery} />
-      <nav className="tiles">
-        {["Semua", ...categories].map((c, i) => (
-          <button
-            key={c}
-            aria-pressed={c === cat}
-            onClick={() => setCat(c)}
-            style={{
-              backgroundImage:
-                "linear-gradient(transparent 25%,#160b05cf),url(/" +
-                [7, 0, 3, 6, 8][i] +
-                ".webp)",
-            }}
-          >
-            {c}
-          </button>
-        ))}
-      </nav>
-      <h2>{cat === "Semua" ? "Semua Menu" : cat}</h2>
-      {error && !open && <p role="alert">{error}</p>}
-      <div className="products">
-        {filtered.map((m) => (
-          <button
-            className="product"
-            key={m.id}
-            disabled={!m.is_available}
-            onClick={() => {
-              if (m.variants?.length) {
-                setChoice(m.variants.map((g) => g.options[0].label));
-                setItem(m);
-              } else add(lineFor(m, []));
-            }}
-          >
-            <Photo menu={m} />
-            {!m.is_available && <span className="sold">Habis</span>}
-            <div className="detail">
-              <h3>{m.name}</h3>
-              <p>{m.description}</p>
-              <div className="row">
-                <strong>{rupiah(m.price)}</strong>
-                <span className="plus">
-                  <Plus size={20} />
-                </span>
-              </div>
-            </div>
-          </button>
-        ))}
-      </div>
-      {!filtered.length && !error && (
-        <p>{ready ? "Menu tidak ditemukan." : "Memuat menu…"}</p>
-      )}
-      {cart.length > 0 && (
-        <button
-          className="cart row"
-          onClick={() => {
-            setError("");
-            setOpen(true);
-          }}
-        >
-          <span>
-            {cart.reduce((n, l) => n + l.qty, 0)} Item · {rupiah(total)}
-          </span>
-          <span>
-            Keranjang <ArrowRight size={18} />
-          </span>
-        </button>
-      )}
-      {item && (
-        <Sheet close={() => setItem(undefined)}>
-          <h2>{item.name}</h2>
-          {item.variants?.map((g, i) => (
-            <fieldset key={i}>
-              <legend>{g.group}</legend>
-              {g.options.map((o) => (
-                <button
-                  key={o.label}
-                  aria-pressed={choice[i] === o.label}
-                  onClick={() =>
-                    setChoice(choice.map((v, j) => (i === j ? o.label : v)))
-                  }
-                >
-                  {o.label} {o.extra_price ? " +" + rupiah(o.extra_price) : ""}
-                </button>
-              ))}
-            </fieldset>
-          ))}
-          <button className="cta" onClick={() => add(lineFor(item, choice))}>
-            Tambah · {rupiah(lineFor(item, choice).unit_price)}
-          </button>
-        </Sheet>
-      )}
-      {open && (
-        <Sheet close={() => !busy && setOpen(false)}>
-          <h2>Keranjang</h2>
-          {cart.map((l, i) => (
-            <div className="row my-5" key={i}>
-              <div>
-                <strong>
-                  {l.menu_name}{" "}
-                  {!list.find((m) => m.id === l.menu_id)?.is_available &&
-                    "· Habis"}
-                </strong>
-                <p>
-                  {l.selected_variant.join(", ")} {rupiah(l.unit_price * l.qty)}
-                </p>
-              </div>
-              <div className="counter">
-                <button disabled={busy} onClick={() => change(i, -1)}>
-                  <Minus />
-                </button>
-                {l.qty}
-                <button disabled={busy} onClick={() => change(i, 1)}>
-                  <Plus />
-                </button>
-              </div>
-            </div>
-          ))}
-          <button onClick={() => setOpen(false)}>+ Pesan Menu Lain</button>
-          <textarea
-            placeholder="Catatan untuk dapur"
-            maxLength={300}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
+    <>
+      {detail &&
+        (selected ? (
+          <ProductPage
+            key={selected.id + JSON.stringify(selected.variants)}
+            menu={selected}
+            back={back}
+            {...actions}
+            already={counts.get(detail) ?? 0}
           />
-          <p>Bayar di kasir setelah selesai makan.</p>
-          {cart.some(
-            (l) => !list.find((m) => m.id === l.menu_id)?.is_available,
-          ) && (
-            <p role="alert">
-              Hapus menu yang habis dari keranjang untuk lanjut.
-            </p>
-          )}
-          {error && <p role="alert">{error}</p>}
-          <button
-            className="cta"
-            disabled={
-              busy ||
-              !cart.length ||
-              cart.some(
-                (l) => !list.find((m) => m.id === l.menu_id)?.is_available,
-              )
-            }
-            onClick={checkout}
+        ) : (
+          <main className="center">
+            <Logo />
+            <h2>
+              {error || (ready ? "Menu tidak ditemukan" : "Memuat menu…")}
+            </h2>
+            <button onClick={back}>
+              <ArrowLeft />
+              Kembali ke menu
+            </button>
+          </main>
+        ))}
+      <main className="catalog" hidden={!!detail}>
+        <header>
+          <h1>
+            <Logo />
+          </h1>
+          <div className="head-actions">
+            <b className="badge">
+              <LockKeyhole size={15} />
+              Meja {table}
+            </b>
+            <button
+              className="icon"
+              aria-pressed={onlySaved}
+              aria-label="Favorit saya"
+              onClick={() => setOnlySaved(!onlySaved)}
+            >
+              <Heart size={21} fill={onlySaved ? "currentColor" : "none"} />
+            </button>
+            <button
+              className="icon bag"
+              aria-label="Buka keranjang"
+              onClick={showCart}
+            >
+              <ShoppingBag size={21} />
+              {count > 0 && <b key={count}>{count}</b>}
+            </button>
+          </div>
+        </header>
+        {active.map((o) => (
+          <div
+            className={"progress " + o.status}
+            key={o.id + o.status}
+            role="status"
           >
-            {busy ? "Mengirim…" : "Kirim Pesanan · " + rupiah(total)}
+            {o.status === "done" ? <Check size={18} /> : <i />}
+            <b>{statusText[o.status]}</b>
+            <span>{o.name}</span>
+          </div>
+        ))}
+        {!onlySaved &&
+          (ready ? (
+            <Promo list={list} visit={visit} />
+          ) : (
+            <div className="banner skeleton" />
+          ))}
+        {error && !open && <p role="alert">{error}</p>}
+        <MenuGrid
+          list={list}
+          visit={visit}
+          {...actions}
+          last={last}
+          counts={counts}
+          onlySaved={onlySaved}
+          ready={ready}
+        />
+        {!!count && !detail && (
+          <button className="cart" onClick={showCart}>
+            <span className="cart-count" key={count}>
+              <ShoppingBag size={22} />
+              <b>{count}</b>
+            </span>
+            <span aria-live="polite">
+              <small>{count} item</small>
+              <strong key={total}>{rupiah(total)}</strong>
+            </span>
+            <span className="cart-link">
+              Keranjang <ArrowRight size={18} />
+            </span>
           </button>
-        </Sheet>
-      )}
-    </main>
+        )}
+        {open && (
+          <Sheet label="Keranjang" close={() => !busy && setOpen(false)}>
+            <h2>Keranjang</h2>
+            {cart.length === 0 ? (
+              <div className="empty">
+                <ShoppingBag />
+                <h3>Keranjang masih kosong</h3>
+                <button className="cta" onClick={() => setOpen(false)}>
+                  Lihat menu
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="receipt">
+                  <ReceiptText size={18} />
+                  Meja {table}
+                  <span>{count} item</span>
+                </div>
+                {cart.map((l, i) => {
+                  const m = list.find((m) => m.id === l.menu_id);
+                  return (
+                    <div className="cart-line" key={i}>
+                      {m && <Photo menu={m} />}
+                      <div className="grow">
+                        <h3>
+                          {l.menu_name}
+                          {!m?.is_available && " · Habis"}
+                        </h3>
+                        <p>{l.selected_variant.join(" · ")}</p>
+                        <strong>{rupiah(l.unit_price * l.qty)}</strong>
+                      </div>
+                      <div>
+                        <button
+                          className="discard"
+                          aria-label={"Hapus " + l.menu_name}
+                          disabled={busy}
+                          onClick={() => change(i, -l.qty)}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                        <Counter
+                          value={l.qty}
+                          min={0}
+                          busy={busy}
+                          onChange={(n) => change(i, n - l.qty)}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+                <button
+                  className="more"
+                  disabled={busy}
+                  onClick={() => setOpen(false)}
+                >
+                  <Plus size={17} />
+                  Pesan Menu Lain
+                </button>
+                <textarea
+                  placeholder="Catatan untuk dapur"
+                  aria-label="Catatan untuk dapur"
+                  maxLength={300}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                />
+                <div className="row subtotal">
+                  Total pesanan<strong>{rupiah(total)}</strong>
+                </div>
+                <p>Bayar di kasir setelah selesai makan.</p>
+                {sold && (
+                  <p role="alert">Hapus menu yang habis untuk melanjutkan.</p>
+                )}
+                {error && <p role="alert">{error}</p>}
+                <button
+                  className="cta"
+                  disabled={busy || sold}
+                  onClick={checkout}
+                >
+                  {busy ? "Mengirim…" : "Kirim Pesanan"}
+                  <ArrowRight size={19} />
+                </button>
+              </>
+            )}
+          </Sheet>
+        )}
+      </main>
+    </>
   );
 }
