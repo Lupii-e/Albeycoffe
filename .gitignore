@@ -1,0 +1,11 @@
+node_modules/
+.next/
+.env*
+!.env.example
+*.tsbuildinfo
+.vercel/
+.local/
+.DS_Store
+next-env.d.ts
+/AlbeyCoffe.md
+/design.md
