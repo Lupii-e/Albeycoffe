@@ -1,6 +1,12 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import {
+  Ellipsis,
+  LayoutDashboard,
+  ChartColumn,
+  Images,
+  Tags,
+  ClipboardList,
   Bell,
   BellOff,
   LogOut,
@@ -25,8 +31,20 @@ import {
 } from "lucide-react";
 import QR from "qrcode";
 import { Logo, SearchBar, Photo, Sheet } from "./common";
-import { Menu, Ticket, categories, rupiah } from "./model";
-import { db, demo, menus, orders, advance, stock, remove, save } from "./data";
+import { Menu, Ticket, Storefront, categories, rupiah } from "./model";
+import { Board, Overview } from "./operations";
+import { StoreSettings } from "./store-settings";
+import {
+  storefront,
+  db,
+  demo,
+  menus,
+  orders,
+  advance,
+  stock,
+  remove,
+  save,
+} from "./data";
 const empty: Menu = {
   id: "",
   name: "",
@@ -37,17 +55,22 @@ const empty: Menu = {
   is_available: true,
   image_url: "",
 };
-const day = (date: string) =>
-  new Date(date).toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta" });
 function editorLabel(m: Menu) {
   return m.id ? "Edit Menu" : "Tambah Menu";
 }
 export default function Staff({ admin }: { admin: boolean }) {
+  const [more, setMore] = useState(false);
+  const [manager, setManager] = useState(demo);
   const [visible, setVisible] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [allowed, setAllowed] = useState(false),
     [checked, setChecked] = useState(false);
-  const [tab, setTab] = useState(admin ? "Kelola Menu" : "Antrean"),
+  const [store, setStore] = useState<Storefront>({
+    categories: [],
+    banners: [],
+  });
+  const names = store.categories.map((c) => c.name);
+  const [tab, setTab] = useState(admin ? "Dashboard" : "Antrean"),
     [query, setQuery] = useState("");
   const [items, setItems] = useState<Menu[]>([]),
     [tickets, setTickets] = useState<Ticket[]>([]);
@@ -65,6 +88,7 @@ export default function Staff({ admin }: { admin: boolean }) {
     }
     const { data } = db.auth.onAuthStateChange((_, session) => {
       const role = session?.user.app_metadata.staff_role;
+      setManager(role === "admin");
       setAllowed(role === "admin" || (!admin && role === "kitchen"));
       setChecked(true);
     });
@@ -73,37 +97,56 @@ export default function Staff({ admin }: { admin: boolean }) {
   useEffect(() => {
     if (!allowed) return;
     let alive = true,
+      pending = false,
       loading = false;
     let known: Set<string> | undefined;
+    let fetchError = "";
     async function load() {
-      if (loading) return;
+      if (loading) {
+        pending = true;
+        return;
+      }
       loading = true;
       try {
-        if (admin) {
-          const data = await menus();
-          if (alive) setItems(data);
-        } else {
-          const next = await orders();
-          if (!alive) return;
-          if (
-            known &&
-            next.some((t) => t.status === "new" && !known!.has(t.id))
-          ) {
-            sound.current?.play().catch(() => setRing(false));
-            navigator.vibrate?.(200);
-          }
-          known = new Set(next.map((t) => t.id));
-          setTickets(next);
-          if (tab === "Stok Menu") {
-            const data = await menus();
-            if (alive) setItems(data);
-          }
+        const [data, next, settings] = await Promise.all([
+          menus(),
+          !admin ||
+          tab === "Dashboard" ||
+          tab === "Pesanan" ||
+          tab === "Laporan Penjualan"
+            ? orders()
+            : Promise.resolve([]),
+          admin ? storefront() : null,
+        ]);
+        if (!alive) return;
+        if (fetchError) {
+          setError((prev) => (prev === fetchError ? "" : prev));
+          fetchError = "";
         }
+        setItems(data);
+        if (settings) setStore(settings);
+        if (
+          !admin &&
+          known &&
+          next.some((t) => t.status === "new" && !known!.has(t.id))
+        ) {
+          sound.current?.play().catch(() => setRing(false));
+          navigator.vibrate?.(200);
+        }
+        known = new Set(next.map((t) => t.id));
+        setTickets(next);
         if (alive) setLoaded(true);
       } catch (e) {
-        setError((e as Error).message);
+        if (alive) {
+          fetchError = (e as Error).message;
+          setError(fetchError);
+        }
       } finally {
         loading = false;
+        if (pending && alive) {
+          pending = false;
+          void load();
+        }
       }
     }
     refresh.current = load;
@@ -111,6 +154,16 @@ export default function Staff({ admin }: { admin: boolean }) {
     const timer = setInterval(load, demo ? 1200 : 12000);
     const channel = db
       ?.channel("staff")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "categories" },
+        load,
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "banners" },
+        load,
+      )
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "menus" },
@@ -217,16 +270,40 @@ export default function Staff({ admin }: { admin: boolean }) {
         </section>
       </main>
     );
-  const done = tab === "Selesai";
-  const queue = tickets.filter((o) =>
-    done
-      ? o.status === "done" &&
-        day(o.updated_at) === day(new Date().toISOString())
-      : o.status !== "done",
-  );
   const tabs = admin
-    ? ["Kelola Menu", "Stok Cepat", "QR Meja"]
-    : ["Antrean", "Selesai", "Stok Menu"];
+    ? [
+        "Dashboard",
+        "Pesanan",
+        "Kelola Menu",
+        "Stok Cepat",
+        "Kategori",
+        "Banner",
+        "QR Meja",
+        "Laporan Penjualan",
+      ]
+    : ["Antrean", "Stok Menu"];
+  const primary = ["Dashboard", "Pesanan", "Kelola Menu", "Laporan Penjualan"];
+  const icons = (
+    admin
+      ? [
+          LayoutDashboard,
+          ClipboardList,
+          BookOpen,
+          ToggleRight,
+          Tags,
+          Images,
+          QrCode,
+          ChartColumn,
+        ]
+      : [Inbox, ToggleRight]
+  ).map((Icon) => <Icon key={Icon.displayName} size={18} />);
+  function go(title: string) {
+    setQuery("");
+    setError("");
+    if (title !== tab) setLoaded(false);
+    setTab(title);
+    window.scrollTo(0, 0);
+  }
   return (
     <main className={admin ? "admin" : "kitchen"}>
       <div className="brand">
@@ -272,127 +349,120 @@ export default function Staff({ admin }: { admin: boolean }) {
         </div>
       </header>
       <nav>
-        {tabs.map((title, i) => {
-          const Icon = (
-            admin
-              ? [BookOpen, ToggleRight, QrCode]
-              : [Inbox, CheckCheck, ToggleRight]
-          )[i];
-          return (
+        {tabs.map((title, i) => (
+          <button
+            key={title}
+            className={admin && !primary.includes(title) ? "wide-only" : ""}
+            aria-pressed={title === tab}
+            onClick={() => go(title)}
+          >
+            {icons[i]}
+            {title}
+          </button>
+        ))}
+        {admin ? (
+          <>
+            <a className="wide-only" href="/dapur">
+              <ChefHat size={18} />
+              Dapur
+            </a>
             <button
-              key={title}
-              aria-pressed={title === tab}
-              onClick={() => {
-                setQuery("");
-                if (title !== tab) setLoaded(false);
-                setTab(title);
-              }}
+              className="more-ops"
+              aria-haspopup="dialog"
+              aria-pressed={!primary.includes(tab)}
+              onClick={() => setMore(true)}
             >
-              <Icon size={18} />
-              {title}
+              <Ellipsis size={19} />
+              Lainnya
             </button>
-          );
-        })}
-        {admin && (
-          <a href="/dapur">
-            <ChefHat size={18} />
-            Dapur
-          </a>
+          </>
+        ) : (
+          manager && (
+            <a href="/admin">
+              <LayoutDashboard size={18} />
+              Admin
+            </a>
+          )
         )}
       </nav>
-      {error && !edit && <p role="alert">{error}</p>}
-      {tab === "QR Meja" ? (
-        <Codes />
-      ) : tab === "Antrean" || done ? (
-        <section key={tab} className="queue">
-          <div className="row">
-            <h2>{done ? "Selesai hari ini" : "Pesanan masuk"}</h2>
-            {loaded && <b>{queue.length} pesanan</b>}
-          </div>
-          {!loaded ? (
-            <div className="skeleton" />
-          ) : (
-            !queue.length && (
-              <div className="empty">
-                {done ? <CircleCheck /> : <CookingPot />}
-                <h3>{done ? "Belum ada pesanan selesai" : "Antrean kosong"}</h3>
-                {!done && <p>Pesanan baru akan muncul di sini.</p>}
-              </div>
-            )
-          )}
-          <div className="tickets">
-            {queue.map((o) => (
-              <article key={o.id} className={"ticket " + o.status}>
-                <div className="row">
-                  <h2>MEJA {o.table_number}</h2>
-                  <small>
-                    <Clock3 size={15} />
-                    {new Date(o.created_at).toLocaleTimeString("id-ID", {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                      timeZone: "Asia/Jakarta",
-                    })}{" "}
-                    ·{" "}
-                    {Math.max(
-                      0,
-                      Math.floor(
-                        (Date.now() - Date.parse(o.created_at)) / 60000,
-                      ),
-                    )}
-                    m
-                  </small>
-                </div>
-                <div className={"state " + o.status}>
-                  {o.status === "new"
-                    ? "Baru Masuk"
-                    : done
-                      ? "Selesai"
-                      : "Sedang Dibuat"}
-                </div>
-                {o.order_items.map((l, i) => (
-                  <div className="ticket-item" key={i}>
-                    <b>{l.qty}×</b>
-                    <div>
-                      <strong>{l.menu_name}</strong>
-                      <p>{l.selected_variant.join(" · ")}</p>
-                    </div>
-                  </div>
-                ))}
-                {o.note && (
-                  <div className="note">
-                    <StickyNote size={18} />
-                    {o.note}
-                  </div>
-                )}
-                {!done && (
+      {admin && more && (
+        <Sheet label="Menu lainnya" close={() => setMore(false)}>
+          <h2>Menu lainnya</h2>
+          <div className="ops-more">
+            {tabs.map(
+              (title, i) =>
+                !primary.includes(title) && (
                   <button
-                    className="cta"
-                    disabled={busy}
-                    onClick={() => run(() => advance(o))}
+                    key={title}
+                    aria-pressed={tab === title}
+                    onClick={() => {
+                      setMore(false);
+                      go(title);
+                    }}
                   >
-                    {o.status === "new" ? (
-                      <>
-                        <CookingPot size={19} />
-                        Mulai Buat
-                      </>
-                    ) : (
-                      <>
-                        <CheckCheck size={19} />
-                        Selesai & Antar
-                      </>
-                    )}
+                    {icons[i]}
+                    {title}
                   </button>
-                )}
-              </article>
-            ))}
+                ),
+            )}
+            <a href="/dapur">
+              <ChefHat size={18} />
+              Dapur
+            </a>
           </div>
-        </section>
+        </Sheet>
+      )}
+
+      {admin && tab === "Kelola Menu" && loaded && !names.length && (
+        <button onClick={() => go("Kategori")}>
+          Tambah kategori terlebih dahulu
+        </button>
+      )}
+      {error && !edit && <p role="alert">{error}</p>}
+      {tab === "Dashboard" || tab === "Laporan Penjualan" ? (
+        loaded ? (
+          <Overview
+            key={tab}
+            items={items}
+            tickets={tickets}
+            report={tab !== "Dashboard"}
+            go={go}
+          />
+        ) : (
+          <div className="skeleton" />
+        )
+      ) : tab === "Kategori" || tab === "Banner" ? (
+        loaded ? (
+          <StoreSettings
+            key={tab}
+            store={store}
+            items={items}
+            banner={tab === "Banner"}
+            onSaved={async () => {
+              await refresh.current();
+            }}
+          />
+        ) : (
+          <div className="skeleton" />
+        )
+      ) : tab === "QR Meja" ? (
+        <Codes />
+      ) : tab === "Antrean" || tab === "Pesanan" ? (
+        loaded ? (
+          <Board tickets={tickets} items={items} busy={busy} run={run} />
+        ) : (
+          <div className="skeleton" />
+        )
       ) : (
         <>
           <div className="toolbar">
             <SearchBar value={query} change={setQuery} />
             {tab === "Kelola Menu" && (
-              <button className="cta" onClick={() => setEdit(empty)}>
+              <button
+                className="cta"
+                disabled={!names.length}
+                onClick={() => setEdit({ ...empty, category: names[0] })}
+              >
                 <Plus size={18} /> Tambah Menu
               </button>
             )}
@@ -454,6 +524,7 @@ export default function Staff({ admin }: { admin: boolean }) {
         >
           <h2>{editorLabel(edit)}</h2>
           <Editor
+            categories={names}
             menu={edit}
             busy={busy}
             submit={(m, file) =>
@@ -468,7 +539,7 @@ export default function Staff({ admin }: { admin: boolean }) {
               className="danger"
               disabled={busy}
               onClick={() =>
-                confirm("Hapus " + edit.name + "?") &&
+                confirm("Hapus " + edit.name + " dan banner terkait?") &&
                 run(async () => {
                   await remove(edit.id);
                   setEdit(undefined);
@@ -538,11 +609,13 @@ function Codes() {
   );
 }
 function Editor({
+  categories,
   menu,
   submit,
   busy,
 }: {
   menu: Menu;
+  categories: string[];
   submit: (m: Menu, file?: File) => void;
   busy: boolean;
 }) {

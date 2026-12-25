@@ -1,4 +1,12 @@
-import { lineFor, Menu, Ticket, Line, categories } from "../../model";
+import {
+  initialStore,
+  Storefront,
+  lineFor,
+  Menu,
+  Ticket,
+  Line,
+  categories,
+} from "../../model";
 import { mkdirSync } from "node:fs";
 import type { DatabaseSync } from "node:sqlite";
 
@@ -38,8 +46,57 @@ export async function POST(request: Request) {
     if (!read("menus")) write("menus", seedMenus());
     const menus: Menu[] = JSON.parse(read("menus"));
     const orders: Ticket[] = JSON.parse(read("orders") || "[]");
+    const store: Storefront = read("storefront")
+      ? JSON.parse(read("storefront"))
+      : initialStore(menus);
+    if (!read("storefront")) write("storefront", store);
     let result: unknown = true;
     switch (action) {
+      case "storefront":
+        result = store;
+        break;
+      case "deleteSetting":
+      case "updateStore": {
+        const { table, entry } = data;
+        if (table !== "categories" && table !== "banners")
+          throw Error("Periksa pengaturan");
+        const rows = table === "categories" ? store.categories : store.banners;
+        const id = entry?.id || data.id;
+        const index = rows.findIndex((r) => r.id === id);
+        if (id && index < 0) throw Error("Data sudah dihapus.");
+        if (table === "categories") {
+          if (
+            entry &&
+            (!entry.name.trim() || entry.name.toLowerCase() === "semua")
+          )
+            throw Error("Pilih nama kategori lain.");
+          const old = store.categories[index];
+          if (!entry && menus.some((m) => m.category === old.name))
+            throw Error("Kategori masih digunakan");
+          if (
+            entry &&
+            store.categories.some(
+              (c) =>
+                c.id !== id &&
+                c.name.toLowerCase() === entry.name.toLowerCase(),
+            )
+          )
+            throw Error("Kategori sudah ada");
+          if (old && entry)
+            write(
+              "menus",
+              menus.map((m) =>
+                m.category === old.name ? { ...m, category: entry.name } : m,
+              ),
+            );
+        }
+        if (!entry) rows.splice(index, 1);
+        else if (index < 0) rows.push({ ...entry, id: crypto.randomUUID() });
+        else rows[index] = entry;
+        store.banners.sort((a, b) => a.position - b.position);
+        write("storefront", store);
+        break;
+      }
       case "menus":
         result = menus;
         break;
@@ -59,6 +116,8 @@ export async function POST(request: Request) {
         break;
       }
       case "delete":
+        store.banners = store.banners.filter((b) => b.menu_id !== data);
+        write("storefront", store);
         write(
           "menus",
           menus.filter((m) => m.id !== data),

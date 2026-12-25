@@ -12,8 +12,8 @@ import {
   Check,
   ArrowLeft,
 } from "lucide-react";
-import { Menu, Line, rupiah, statusText, Ticket } from "./model";
-import { db, demo, menus, send, track } from "./data";
+import { Storefront, Menu, Line, rupiah, statusText, Ticket } from "./model";
+import { db, demo, storefront, menus, send, track } from "./data";
 
 import { Promo, MenuGrid, Counter, ProductPage } from "./catalog";
 import { Logo, Photo, Sheet } from "./common";
@@ -26,6 +26,10 @@ function orderKey(table: string) {
 
 export default function Page() {
   const [table, setTable] = useState<string>();
+  const [store, setStore] = useState<Storefront>({
+    categories: [],
+    banners: [],
+  });
   const [list, setList] = useState<Menu[]>([]);
   const [cart, setCart] = useState<Line[]>([]),
     [open, setOpen] = useState(false);
@@ -103,14 +107,19 @@ export default function Page() {
     setTable(seat);
     if (!seat) return;
     let alive = true,
+      pending = false,
       loading = false;
     async function load() {
-      if (loading) return;
+      if (loading) {
+        pending = true;
+        return;
+      }
       loading = true;
       try {
-        const data = await menus();
+        const [data, settings] = await Promise.all([menus(), storefront()]);
         if (!alive) return;
         setList(data);
+        setStore(settings);
         setReady(true);
         const saved: { id: string; name: string }[] = JSON.parse(
           localStorage.getItem(orderKey(seat)) || "[]",
@@ -130,12 +139,26 @@ export default function Page() {
         if (alive) setError(demo ? "Koneksi terputus." : (e as Error).message);
       } finally {
         loading = false;
+        if (pending && alive) {
+          pending = false;
+          void load();
+        }
       }
     }
     load();
     const timer = setInterval(load, demo ? 1200 : 12000);
     const channel = db
       ?.channel("customer")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "categories" },
+        load,
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "banners" },
+        load,
+      )
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "menus" },
@@ -335,12 +358,13 @@ export default function Page() {
         ))}
         {!onlySaved &&
           (ready ? (
-            <Promo list={list} visit={visit} />
+            <Promo store={store} list={list} visit={visit} />
           ) : (
             <div className="banner skeleton" />
           ))}
         {error && !open && <p role="alert">{error}</p>}
         <MenuGrid
+          store={store}
           list={list}
           visit={visit}
           {...actions}

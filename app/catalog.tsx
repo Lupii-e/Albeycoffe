@@ -13,52 +13,26 @@ import {
   Coffee,
   Utensils,
 } from "lucide-react";
-import { categories, lineFor, Line, Menu, rupiah } from "./model";
+import { Storefront, lineFor, Line, Menu, rupiah } from "./model";
 import { Photo, SearchBar, Sheet } from "./common";
 
-const campaigns = [
-  {
-    name: "Kopi Susu Aren",
-    image: "aren",
-    copy: "Espresso, susu, dan manisnya gula aren.",
-  },
-  {
-    name: "Matcha Latte",
-    image: "matcha",
-    copy: "Matcha Jepang berpadu dengan lembutnya susu.",
-  },
-  {
-    name: "Butter Croissant",
-    image: "croissant",
-    copy: "Lapisan pastry renyah untuk teman ngopi.",
-  },
-];
 type OpenProduct = (menu: Menu) => void;
-export function Promo({ list, visit }: { list: Menu[]; visit: OpenProduct }) {
+export function Promo({
+  list,
+  visit,
+  store,
+}: {
+  store: Storefront;
+  list: Menu[];
+  visit: OpenProduct;
+}) {
   const [index, setIndex] = useState(0);
   const origin = useRef(0);
-  const slides = campaigns.flatMap((c) => {
-    const menu = list.find(
-      (m) => m.is_available && m.name.toLowerCase() === c.name.toLowerCase(),
-    );
-    return menu ? [{ ...c, menu }] : [];
+  const slides = store.banners.flatMap((c) => {
+    const menu = list.find((m) => m.is_available && m.id === c.menu_id);
+    return menu && c.enabled ? [{ ...c, menu }] : [];
   });
-  if (!slides.length) {
-    const first = list.find((m) => m.is_available && m.image_url);
-    if (!first) return null;
-    return (
-      <button className="promo custom" onClick={() => visit(first)}>
-        <img src={first.image_url} alt="" />
-        <span>
-          <small>Pilihan Albey</small>
-          <b>{first.name}</b>
-          <strong>
-            Lihat menu <ArrowRight />
-          </strong>
-        </span>
-      </button>
-    );
-  }
+  if (!slides.length) return null;
   const current = index % slides.length;
   const slide = slides[current];
   function move(delta: number) {
@@ -75,11 +49,17 @@ export function Promo({ list, visit }: { list: Menu[]; visit: OpenProduct }) {
       }}
     >
       <button
-        key={slide.name}
-        className={"promo " + slide.image}
+        key={slide.id}
+        className={
+          ["/aren.webp", "/matcha.webp", "/croissant.webp"].includes(
+            slide.image_url,
+          )
+            ? "promo " + slide.image_url.slice(1, -5)
+            : "promo custom"
+        }
         onClick={() => visit(slide.menu)}
       >
-        <img alt="" src={"/" + slide.image + ".webp"} fetchPriority="high" />
+        <img alt="" src={slide.image_url} fetchPriority="high" />
         <span>
           <small>
             {slide.menu.category === "Snack" ? (
@@ -89,8 +69,8 @@ export function Promo({ list, visit }: { list: Menu[]; visit: OpenProduct }) {
             )}{" "}
             Pilihan Albey
           </small>
-          <b>{slide.name}</b>
-          <em>{slide.copy}</em>
+          <b>{slide.title}</b>
+          <em>{slide.caption}</em>
           <strong>
             Pesan sekarang <ArrowRight size={17} />
           </strong>
@@ -101,8 +81,8 @@ export function Promo({ list, visit }: { list: Menu[]; visit: OpenProduct }) {
           <div className="dots">
             {slides.map((c, i) => (
               <button
-                key={c.name}
-                aria-label={"Tampilkan " + c.name}
+                key={c.id}
+                aria-label={"Tampilkan " + c.title}
                 aria-pressed={i === current}
                 onClick={() => setIndex(i)}
               />
@@ -299,6 +279,7 @@ function animateAddition(button: HTMLButtonElement) {
 }
 
 export function MenuGrid({
+  store,
   list,
   visit,
   add,
@@ -314,6 +295,7 @@ export function MenuGrid({
   onlySaved: boolean;
   counts: Map<string, number>;
   last: string;
+  store: Storefront;
   ready: boolean;
 } & Actions) {
   const [cat, setCat] = useState("Semua"),
@@ -321,6 +303,11 @@ export function MenuGrid({
   const [sort, setSort] = useState(0),
     [available, setAvailable] = useState(false),
     [filters, setFilters] = useState(false);
+  const categories = store.categories.map((c) => c.name);
+  useEffect(() => {
+    if (cat !== "Semua" && !store.categories.some((c) => c.name === cat))
+      setCat("Semua");
+  }, [store.categories, cat]);
   const filtered = list.filter(
     (m) =>
       (cat === "Semua" || m.category === cat) &&
@@ -349,7 +336,14 @@ export function MenuGrid({
           {["Semua", ...categories].map((c, i) => (
             <button key={c} aria-pressed={c === cat} onClick={() => setCat(c)}>
               <span>
-                <img alt="" src={"/category-" + i + ".webp"} />
+                <img
+                  alt=""
+                  src={
+                    i === 0
+                      ? "/category-0.webp"
+                      : store.categories[i - 1].image_url
+                  }
+                />
               </span>
               {c}
             </button>

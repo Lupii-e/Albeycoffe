@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { Menu, Ticket, Line } from "./model";
+import { Menu, Ticket, Line, Storefront, Category, Banner } from "./model";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 export const db = url && key ? createClient(url, key) : null;
@@ -24,19 +24,69 @@ export async function menus(): Promise<Menu[]> {
     ? unwrap(await db.from("menus").select("*").order("created_at"))
     : local("menus");
 }
+export function jakartaDate(time: string | number = Date.now()) {
+  return new Date(new Date(time).getTime() + 7 * 3600000)
+    .toISOString()
+    .slice(0, 10);
+}
+
+export type Sale = Pick<
+  Ticket,
+  "id" | "table_number" | "note" | "updated_at" | "order_items"
+>;
+export async function completed(
+  start: string,
+  end: string,
+  signal: AbortSignal,
+) {
+  const from = start + "T00:00:00+07:00";
+  const until = new Date(
+    Date.parse(end + "T00:00:00+07:00") + 86400000,
+  ).toISOString();
+  if (!db)
+    return ((await local("orders")) as Ticket[]).filter(
+      (o) =>
+        o.status === "done" &&
+        jakartaDate(o.updated_at) >= start &&
+        jakartaDate(o.updated_at) <= end,
+    );
+  const rows: Sale[] = [];
+  for (;;) {
+    const page: Sale[] = unwrap(
+      await db
+        .from("orders")
+        .select(
+          "id,table_number,note,updated_at,order_items(menu_name,selected_variant,qty,unit_price,menu_id)",
+        )
+        .eq("status", "done")
+        .gte("updated_at", from)
+        .lt("updated_at", until)
+        .order("updated_at", { ascending: false })
+        .order("id")
+        .range(rows.length, rows.length + 499)
+        .abortSignal(signal),
+    );
+    rows.push(...page);
+    if (page.length < 500) return rows;
+  }
+}
 export async function orders(): Promise<Ticket[]> {
-  return db
-    ? unwrap(
-        await db
-          .from("orders")
-          .select("*,order_items(*)")
-          .or(
-            "status.neq.done,updated_at.gte." +
-              new Date(Date.now() - 86400000).toISOString(),
-          )
-          .order("created_at"),
-      )
-    : local("orders");
+  if (!db) return local("orders");
+  const today = jakartaDate() + "T00:00:00+07:00";
+  const rows: Ticket[] = [];
+  for (;;) {
+    const part: Ticket[] = unwrap(
+      await db
+        .from("orders")
+        .select("*,order_items(*)")
+        .or("status.neq.done,updated_at.gte." + new Date(today).toISOString())
+        .order("created_at")
+        .order("id")
+        .range(rows.length, rows.length + 499),
+    );
+    rows.push(...part);
+    if (part.length < 500) return rows;
+  }
 }
 export async function track(
   ids: string[],
@@ -94,8 +144,7 @@ export async function remove(id: string) {
   if (!db) return local("delete", id);
   unwrap(await db.from("menus").delete().eq("id", id).select("id").single());
 }
-export async function save(menu: Menu, file?: File) {
-  const { id, ...fields } = menu;
+async function upload(file: File) {
   if (file) {
     const image = await createImageBitmap(file);
     const canvas = document.createElement("canvas");
@@ -118,9 +167,14 @@ export async function save(menu: Menu, file?: File) {
       const uploaded = unwrap(
         await bucket.upload(crypto.randomUUID() + ".webp", blob),
       );
-      fields.image_url = bucket.getPublicUrl(uploaded.path).data.publicUrl;
-    } else fields.image_url = canvas.toDataURL("image/webp", 0.8);
+      return bucket.getPublicUrl(uploaded.path).data.publicUrl;
+    } else return canvas.toDataURL("image/webp", 0.8);
   }
+  throw Error("Pilih foto.");
+}
+export async function save(menu: Menu, file?: File) {
+  const { id, ...fields } = menu;
+  if (file) fields.image_url = await upload(file);
   if (!db) return local("save", { id, ...fields });
   unwrap(
     await (
@@ -131,4 +185,47 @@ export async function save(menu: Menu, file?: File) {
       .select("id")
       .single(),
   );
+}
+
+export async function storefront(): Promise<Storefront> {
+  if (!db) return local("storefront");
+  const [cats, banners] = await Promise.all([
+    db.from("categories").select("*").order("created_at").order("id"),
+    db
+      .from("banners")
+      .select("*")
+      .order("position")
+      .order("created_at")
+      .order("id"),
+  ]);
+  return { categories: unwrap(cats), banners: unwrap(banners) };
+}
+export async function updateStore(
+  table: "categories" | "banners",
+  entry: Category | Banner,
+  file?: File,
+) {
+  const { id, image_url, ...values } = entry;
+  const fields: Record<string, unknown> = {
+    ...values,
+    image_url: file ? await upload(file) : image_url,
+  };
+  if (!fields.image_url) throw Error("Pilih foto.");
+  if (!db) return local("updateStore", { table, entry: { id, ...fields } });
+  unwrap(
+    await (
+      id
+        ? db.from(table).update(fields).eq("id", id)
+        : db.from(table).insert(fields)
+    )
+      .select("id")
+      .single(),
+  );
+}
+export async function deleteSetting(
+  table: "categories" | "banners",
+  id: string,
+) {
+  if (!db) return local("deleteSetting", { table, id });
+  unwrap(await db.from(table).delete().eq("id", id).select("id").single());
 }

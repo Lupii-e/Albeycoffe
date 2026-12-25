@@ -1,6 +1,7 @@
 import "@fontsource-variable/inter";
 import "@fontsource-variable/plus-jakarta-sans";
 import "./style.css";
+import "./operations.css";
 export const metadata = {
   title: "Albey Coffe",
   description: "Menu dan pemesanan meja Albey Coffe",
