@@ -335,14 +335,6 @@ export default function Page() {
             >
               <Heart size={21} fill={onlySaved ? "currentColor" : "none"} />
             </button>
-            <button
-              className="icon bag"
-              aria-label="Buka keranjang"
-              onClick={showCart}
-            >
-              <ShoppingBag size={21} />
-              {count > 0 && <b key={count}>{count}</b>}
-            </button>
           </div>
         </header>
         {active.map((o) => (

@@ -166,12 +166,6 @@ export function ProductPage({
   favorites,
   already,
 }: { menu: Menu; back: () => void; already: number } & Actions) {
-  const [choice, setChoice] = useState(
-    menu.variants?.map((g) => g.options[0].label) ?? [],
-  );
-  const [qty, setQty] = useState(1);
-  const line = menu.is_available ? lineFor(menu, choice, qty) : null;
-  const valid = already + qty <= 99;
   return (
     <main className="product-page">
       <div className="row">
@@ -189,55 +183,89 @@ export function ProductPage({
         <div className="large-photo">
           <Photo menu={menu} />
         </div>
-        <div className="summary">
+        <ProductOptions menu={menu} already={already} add={add} />
+      </section>
+    </main>
+  );
+}
+
+function ProductOptions({
+  menu,
+  already,
+  add,
+  compact = false,
+}: {
+  menu: Menu;
+  already: number;
+  add: Actions["add"];
+  compact?: boolean;
+}) {
+  const [choice, setChoice] = useState(
+    menu.variants?.map((g) => g.options[0].label) ?? [],
+  );
+  const [qty, setQty] = useState(1);
+  const line = menu.is_available ? lineFor(menu, choice, qty) : null;
+  const valid = already + qty <= 99;
+  return (
+    <div className="summary">
+      {compact ? (
+        <div className="variant-head">
+          <Photo menu={menu} />
+          <div>
+            <small>Pilih varian</small>
+            <h2>{menu.name}</h2>
+          </div>
+        </div>
+      ) : (
+        <>
           <small>{menu.category}</small>
           <h2>{menu.name}</h2>
           <p>{menu.description}</p>
-          <div className="row price">
-            <strong>{rupiah(line?.unit_price ?? menu.price)}</strong>
-            <Counter value={qty} onChange={setQty} />
+        </>
+      )}
+      <div className="row price">
+        <strong>{rupiah(line?.unit_price ?? menu.price)}</strong>
+        <Counter value={qty} onChange={setQty} />
+      </div>
+      {menu.variants?.map((g, i) => (
+        <fieldset key={i}>
+          <legend>{g.group}</legend>
+          <div className="variants">
+            {g.options.map((o) => (
+              <button
+                key={o.label}
+                aria-pressed={choice[i] === o.label}
+                onClick={() =>
+                  setChoice(choice.map((v, j) => (j === i ? o.label : v)))
+                }
+              >
+                <span>
+                  {o.label}
+                  {o.extra_price > 0 && (
+                    <small> +{rupiah(o.extra_price)}</small>
+                  )}
+                </span>
+                {choice[i] === o.label && <Check size={16} />}
+              </button>
+            ))}
           </div>
-          {menu.variants?.map((g, i) => (
-            <fieldset key={i}>
-              <legend>{g.group}</legend>
-              <div className="variants">
-                {g.options.map((o) => (
-                  <button
-                    key={o.label}
-                    aria-pressed={choice[i] === o.label}
-                    onClick={() =>
-                      setChoice(choice.map((v, j) => (j === i ? o.label : v)))
-                    }
-                  >
-                    <span>
-                      {o.label}
-                      {o.extra_price > 0 && (
-                        <small> +{rupiah(o.extra_price)}</small>
-                      )}
-                    </span>
-                    {choice[i] === o.label && <Check size={16} />}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-          ))}
-          <div className="product-action">
-            <button
-              disabled={!line || !valid}
-              className="cta"
-              onClick={() => line && add(line)}
-            >
-              <ShoppingBag size={19} />
-              {!line
-                ? "Habis"
-                : !valid
-                  ? "Maksimal 99 per menu"
-                  : "Tambah · " + rupiah(line.unit_price * qty)}
-            </button>
-          </div>
-        </div>
-      </section>
-    </main>
+        </fieldset>
+      ))}
+      <div className="product-action">
+        <button
+          disabled={!line || !valid}
+          className="cta"
+          onClick={() => line && add(line)}
+        >
+          <ShoppingBag size={19} />
+          {!line
+            ? "Habis"
+            : !valid
+              ? "Maksimal 99 per menu"
+              : "Tambah · " + rupiah(line.unit_price * qty)}
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -298,6 +326,11 @@ export function MenuGrid({
   store: Storefront;
   ready: boolean;
 } & Actions) {
+  const [variantId, setVariantId] = useState<string>();
+  const variantMenu = list.find((m) => m.id === variantId);
+  function closeVariants() {
+    setVariantId(undefined);
+  }
   const [cat, setCat] = useState("Semua"),
     [query, setQuery] = useState("");
   const [sort, setSort] = useState(0),
@@ -401,9 +434,10 @@ export function MenuGrid({
                     className={"quick" + (qty ? " chosen" : "")}
                     disabled={!m.is_available || qty >= 99}
                     aria-label={"Tambah " + m.name}
+                    aria-haspopup={m.variants?.length ? "dialog" : undefined}
                     onClick={(e) => {
                       if (m.variants?.length) {
-                        visit(m);
+                        setVariantId(m.id);
                         return;
                       }
                       animateAddition(e.currentTarget);
@@ -443,6 +477,20 @@ export function MenuGrid({
             </>
           )}
         </div>
+      )}
+      {variantMenu && (
+        <Sheet label={"Pilih varian " + variantMenu.name} close={closeVariants}>
+          <ProductOptions
+            compact
+            key={variantMenu.id + JSON.stringify(variantMenu.variants)}
+            menu={variantMenu}
+            already={counts.get(variantMenu.id) ?? 0}
+            add={(line) => {
+              add(line);
+              closeVariants();
+            }}
+          />
+        </Sheet>
       )}
       {filters && (
         <Sheet label="Filter dan urutkan" close={() => setFilters(false)}>

@@ -174,12 +174,6 @@ header {
 .badge svg {
   color: var(--hot);
 }
-.head-actions .bag {
-  position: relative;
-  background: var(--ink);
-  color: white;
-}
-.bag b,
 .cart-count b {
   position: absolute;
   top: -4px;
@@ -443,8 +437,9 @@ button.filter[aria-pressed="true"] {
   box-shadow: var(--shadow);
 }
 .product {
+  --photo-gap: 6px;
   position: relative;
-  padding: 10px;
+  padding: var(--photo-gap) var(--photo-gap) 10px;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -534,8 +529,8 @@ button.filter[aria-pressed="true"] {
 }
 .product .favorite {
   position: absolute;
-  top: 19px;
-  right: 19px;
+  top: calc(var(--photo-gap) + 9px);
+  right: calc(var(--photo-gap) + 9px);
   background: #fffefaf2;
   height: 36px;
   min-height: 36px;
@@ -1642,8 +1637,9 @@ form label,
     gap: 15px;
   }
   .product {
-    border-radius: 21px;
-    padding: 7px;
+    border-radius: 19px;
+    --photo-gap: 4px;
+    padding-bottom: 7px;
   }
   .thumb {
     border-radius: 15px;
@@ -1665,8 +1661,8 @@ form label,
     margin: 6px 0 0 6px;
   }
   .product .favorite {
-    top: 14px;
-    right: 14px;
+    top: calc(var(--photo-gap) + 7px);
+    right: calc(var(--photo-gap) + 7px);
     width: 31px;
     height: 31px;
     min-height: 31px;
@@ -1908,4 +1904,59 @@ form label,
     transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+.variant-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-right: 39px;
+  overflow-wrap: anywhere;
+}
+.variant-head img,
+.variant-head .placeholder {
+  width: 76px;
+  height: 76px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 18px;
+}
+.variant-head small {
+  color: var(--hot);
+  font-size: 13px;
+  font-weight: 600;
+}
+.variant-head h2 {
+  font-size: 22px;
+  margin: 4px 0 0;
+  line-height: 1.25;
+}
+.sheet .summary {
+  padding: 0;
+}
+.sheet .summary .price {
+  margin-block: 19px;
+  padding-bottom: 15px;
+}
+.sheet .summary .price strong {
+  font-size: 21px;
+}
+.sheet .product-action {
+  position: sticky;
+  bottom: 0;
+  padding: 10px 0 calc(16px + env(safe-area-inset-bottom));
+  background: white;
+}
+.sheet .product-action .cta {
+  margin: 0;
+  width: 100%;
+  display: flex;
+}
+.sheet-inner:has(.variant-head) {
+  padding-bottom: 0;
+}
+.sheet:has(.variant-head) {
+  inset: auto 0 0;
+  margin: 0 auto;
+  border-radius: 28px 28px 0 0;
 }
