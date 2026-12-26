@@ -16,21 +16,74 @@ import {
   CalendarDays,
 } from "lucide-react";
 import { Ticket, Menu, rupiah } from "./model";
+import { Sheet } from "./common";
 import { type Sale, jakartaDate, completed, advance } from "./data";
 const stages = [
   { status: "new", title: "Pesanan baru", icon: Inbox },
   { status: "cooking", title: "Proses", icon: CookingPot },
   { status: "done", title: "Selesai", icon: CheckCheck },
 ] as const;
+const orderDate = new Intl.DateTimeFormat("id-ID", {
+  timeZone: "Asia/Jakarta",
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+});
 const clock = (date: string) =>
   new Date(date).toLocaleTimeString("id-ID", {
     timeZone: "Asia/Jakarta",
     hour: "2-digit",
     minute: "2-digit",
   });
+const orderTime = (date: string) =>
+  `${orderDate.format(new Date(date))} · ${clock(date)} WIB`;
 const value = (order: Sale) =>
   order.order_items.reduce((n, l) => n + l.qty * l.unit_price, 0);
 type OrdersProps = { tickets: Ticket[]; items: Menu[] };
+
+function TicketContents({
+  order,
+  photos,
+  detail = false,
+}: {
+  order: Ticket;
+  photos: Map<string, string>;
+  detail?: boolean;
+}) {
+  return (
+    <>
+      {order.order_items.map((line, index) => (
+        <div className="ticket-item" key={index}>
+          {photos.get(line.menu_id) && (
+            <img alt="" src={photos.get(line.menu_id)} />
+          )}
+          <div className="grow">
+            <strong>{line.menu_name}</strong>
+            {line.selected_variant.length > 0 && (
+              <p>{line.selected_variant.join(" · ")}</p>
+            )}
+            {detail && <p>{line.qty} × {rupiah(line.unit_price)}</p>}
+          </div>
+          {detail ? (
+            <strong>{rupiah(line.qty * line.unit_price)}</strong>
+          ) : (
+            <b>{line.qty}×</b>
+          )}
+        </div>
+      ))}
+      {order.note && (
+        <div className="note">
+          <StickyNote size={15} />
+          {order.note}
+        </div>
+      )}
+      <div className="row worth">
+        Total <b>{rupiah(value(order))}</b>
+      </div>
+    </>
+  );
+}
+
 export function Board({
   tickets,
   items,
@@ -41,6 +94,7 @@ export function Board({
   run: (fn: () => Promise<unknown>) => Promise<void>;
 }) {
   const [filter, setFilter] = useState("all");
+  const [detailId, setDetailId] = useState<string | null>(null);
   const [time, setTime] = useState(Date.now);
   useEffect(() => {
     const timer = setInterval(() => setTime(Date.now()), 15000);
@@ -57,6 +111,7 @@ export function Board({
     return { ...stage, rows };
   });
   const photos = new Map(items.map((m) => [m.id, m.image_url]));
+  const selected = current.find((order) => order.id === detailId);
   return (
     <section className="ops">
       <div className="ranges">
@@ -97,65 +152,76 @@ export function Board({
                 <article className="ticket" key={o.id}>
                   <div className="row">
                     <h3>Meja {o.table_number}</h3>
-                    <small>
-                      <Clock3 size={14} />
-                      {clock(o.created_at)}
-                    </small>
+                    <small>#{o.id.slice(0, 6).toUpperCase()}</small>
                   </div>
-                  <p>
-                    #{o.id.slice(0, 6).toUpperCase()} ·{" "}
-                    {status === "done"
-                      ? "Selesai " + clock(o.updated_at)
-                      : Math.max(
-                          0,
-                          Math.floor((time - Date.parse(o.created_at)) / 60000),
-                        ) + " menit"}
-                  </p>
-                  {o.order_items.map((l, i) => (
-                    <div className="ticket-item" key={i}>
-                      {photos.get(l.menu_id) && (
-                        <img alt="" src={photos.get(l.menu_id)} />
-                      )}
-                      <div className="grow">
-                        <strong>{l.menu_name}</strong>
-                        <p>{l.selected_variant.join(" · ")}</p>
-                      </div>
-                      <b>{l.qty}×</b>
-                    </div>
-                  ))}
-                  {o.note && (
-                    <div className="note">
-                      <StickyNote size={16} />
-                      {o.note}
-                    </div>
-                  )}
-                  <div className="row worth">
-                    Total <b>{rupiah(value(o))}</b>
+                  <div className="ticket-time">
+                    <time dateTime={o.created_at}>
+                      <Clock3 size={12} />
+                      {orderTime(o.created_at)}
+                    </time>
+                    <span>
+                      {status === "done"
+                        ? "Selesai " + clock(o.updated_at)
+                        : Math.max(
+                            0,
+                            Math.floor((time - Date.parse(o.created_at)) / 60000),
+                          ) + " menit"}
+                    </span>
                   </div>
-                  {status !== "done" && (
+                  <TicketContents order={o} photos={photos} />
+                  <div className="ticket-actions">
                     <button
-                      className="cta"
-                      disabled={busy}
-                      onClick={() => run(() => advance(o))}
+                      className="ticket-detail"
+                      aria-haspopup="dialog"
+                      onClick={() => setDetailId(o.id)}
                     >
-                      {status === "new" ? (
-                        <>
-                          <CookingPot size={18} />
-                          Mulai Proses
-                        </>
-                      ) : (
-                        <>
-                          <CheckCheck size={18} />
-                          Selesaikan
-                        </>
-                      )}
+                      <ReceiptText size={14} />
+                      Detail
                     </button>
-                  )}
+                    {status !== "done" && (
+                      <button
+                        className="cta"
+                        disabled={busy}
+                        onClick={() => run(() => advance(o))}
+                      >
+                        {status === "new" ? (
+                          <>
+                            <CookingPot size={15} />
+                            Mulai Proses
+                          </>
+                        ) : (
+                          <>
+                            <CheckCheck size={15} />
+                            Selesaikan
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
                 </article>
               ))}
             </section>
           ))}
       </div>
+      {selected && (
+        <Sheet label="Detail pesanan" close={() => setDetailId(null)}>
+          <div className="order-detail">
+            <h2>Detail pesanan</h2>
+            <div className="row">
+              <h3>Meja {selected.table_number}</h3>
+              <small>#{selected.id.slice(0, 6).toUpperCase()}</small>
+            </div>
+            <p>
+              Dipesan {orderTime(selected.created_at)}
+              <br />
+              {selected.status === "done"
+                ? `Selesai ${orderTime(selected.updated_at)}`
+                : stages.find((stage) => stage.status === selected.status)?.title}
+            </p>
+            <TicketContents order={selected} photos={photos} detail />
+          </div>
+        </Sheet>
+      )}
     </section>
   );
 }

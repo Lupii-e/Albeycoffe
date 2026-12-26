@@ -260,9 +260,9 @@ body:has(.admin, .kitchen) {
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 14px 16px;
-  font-size: 16px;
-  border-radius: 13px;
+  padding: 9px 12px;
+  font-size: 14px;
+  border-radius: 11px;
   color: #2549ad;
   background: #e0e8ff;
 }
@@ -288,64 +288,108 @@ body:has(.admin, .kitchen) {
   margin: 52px 0;
 }
 .lanes .ticket {
-  padding: 16px;
-  margin-top: 10px;
+  padding: 12px;
+  margin-top: 8px;
   border: none;
-  border-radius: 15px;
+  border-radius: 12px;
   max-width: none;
   overflow-wrap: anywhere;
 }
 .ticket h3 {
-  font-size: 22px;
-  letter-spacing: -0.05em;
+  font-size: 15px;
+  letter-spacing: -0.025em;
 }
 .ops .ticket small {
-  gap: 4px;
+  font-size: 11px;
   font-weight: 600;
 }
-.ops .ticket > .row + p {
-  margin: 6px 0 12px;
-  font-size: 12px;
+.ticket-time,
+.ticket-time time {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ticket-time {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 4px 0 8px;
+  color: var(--muted);
+  font-size: 11px;
 }
 .ops .ticket-item {
-  padding: 11px 0;
-  gap: 9px;
+  align-items: center;
+  padding: 6px 0;
+  gap: 8px;
+  line-height: 1.35;
 }
 .ops .ticket-item img {
-  width: 48px;
-  height: 48px;
-  border-radius: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
   object-fit: cover;
 }
 .ops .ticket-item strong {
-  font-size: 15px;
+  font-size: 13px;
+}
+.ops .ticket-item p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
 }
 .ops .ticket-item b {
-  font-size: 14px;
-  padding: 4px;
-  min-width: 30px;
+  font-size: 12px;
+  padding: 3px;
+  min-width: 26px;
+  border-radius: 8px;
 }
 .ops .note {
-  font-size: 13px;
+  padding: 8px;
+  margin-bottom: 6px;
+  gap: 6px;
+  border-radius: 8px;
+  font-size: 12px;
 }
 .ops .worth {
-  font-size: 13px;
-  padding: 13px 0 3px;
+  font-size: 12px;
+  padding-top: 8px;
   border-top: 1px solid var(--line);
-  margin-top: 5px;
 }
 .worth b {
-  font-size: 16px;
+  font-size: 14px;
 }
-.ops .ticket .cta {
-  width: 100%;
-  margin-top: 13px;
-  border-radius: 14px;
-  min-height: 49px;
+.ticket-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 9px;
 }
-.ops .ticket.cooking .cta {
+.ops .ticket-actions button {
+  flex: 1 0 auto;
+  gap: 5px;
+  font-size: 12px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+}
+.ticket-detail {
+  border: 1px solid var(--line);
+  background: var(--fill);
+}
+.ticket-actions .cta {
+  flex-grow: 2;
+}
+.cooking .ticket-actions .cta {
   background: var(--accent);
   color: var(--ink);
+}
+.order-detail {
+  overflow-wrap: anywhere;
+}
+.order-detail .ticket-item {
+  padding-block: 10px;
+}
+.order-detail .ticket-item > strong {
+  white-space: nowrap;
 }
 .single-lane {
   display: block;
@@ -693,8 +737,8 @@ body:has(.admin, .kitchen) {
   .ops .cta {
     min-height: 46px;
   }
-  .ops .ticket .cta {
-    font-size: 15px;
+  .ops .ticket-actions button {
+    min-height: 40px;
   }
   .admin nav {
     padding-bottom: max(6px, env(safe-area-inset-bottom));
