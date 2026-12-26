@@ -12,6 +12,7 @@ import {
   Plus,
   Trash2,
   Pencil,
+  Link2,
   ChefHat,
   BookOpen,
   ToggleRight,
@@ -30,7 +31,7 @@ import {
 } from "lucide-react";
 import QR from "qrcode";
 import { Logo, SearchBar, Photo, Sheet } from "./common";
-import { Menu, Ticket, Storefront, categories, rupiah } from "./model";
+import { menuLink, Menu, Ticket, Storefront, categories, rupiah } from "./model";
 import { Board, Overview } from "./operations";
 import { StoreSettings } from "./store-settings";
 import {
@@ -61,6 +62,12 @@ function editorLabel(m: Menu) {
 }
 export default function Staff({ admin }: { admin: boolean }) {
   const [showCategories, setShowCategories] = useState(false);
+  const [copied, setCopied] = useState("");
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(""), 1800);
+    return () => clearTimeout(timer);
+  }, [copied]);
   const [more, setMore] = useState(false);
   const [manager, setManager] = useState(demo);
   const [visible, setVisible] = useState(false);
@@ -199,6 +206,11 @@ export default function Staff({ admin }: { admin: boolean }) {
       if (channel) db?.removeChannel(channel);
     };
   }, [allowed, admin, tab]);
+  async function signOut() {
+    if (!db || !confirm("Keluar dari akun admin?")) return;
+    const { error } = await db.auth.signOut({ scope: "local" });
+    if (error) throw error;
+  }
   async function run(fn: () => Promise<unknown>) {
     if (busy) return;
     setBusy(true);
@@ -280,7 +292,6 @@ export default function Staff({ admin }: { admin: boolean }) {
         "Dashboard",
         "Pesanan",
         "Kelola Menu",
-        "Stok Cepat",
         "Banner",
         "QR Meja",
         "Laporan Penjualan",
@@ -294,7 +305,6 @@ export default function Staff({ admin }: { admin: boolean }) {
           LayoutDashboard,
           ClipboardList,
           BookOpen,
-          ToggleRight,
           Images,
           QrCode,
           ChartColumn,
@@ -327,7 +337,7 @@ export default function Staff({ admin }: { admin: boolean }) {
           {!admin && soundEnabled && (
             <KitchenAlarm pending={tickets.some((t) => t.status === "new")} />
           )}
-          {db ? (
+          {!admin && db ? (
             <button
               className="icon"
               aria-label="Keluar"
@@ -336,7 +346,7 @@ export default function Staff({ admin }: { admin: boolean }) {
               <LogOut />
             </button>
           ) : (
-            <a href="/">Demo</a>
+            demo && !admin && <a href="/">Demo</a>
           )}
         </div>
       </header>
@@ -481,6 +491,23 @@ export default function Staff({ admin }: { admin: boolean }) {
               </button>
             )}
           </div>
+          <div className="panel sound-setting account-setting">
+            <div>
+              <h2>Akun admin</h2>
+              <p>{db ? "Akhiri sesi di perangkat ini." : "Mode demo"}</p>
+            </div>
+            {db ? (
+              <button
+                className="sign-out"
+                disabled={busy}
+                onClick={() => run(signOut)}
+              >
+                <LogOut size={16} /> Keluar
+              </button>
+            ) : (
+              <a href="/">Kembali ke menu</a>
+            )}
+          </div>
         </section>
       ) : tab === "QR Meja" ? (
         <Codes />
@@ -528,13 +555,29 @@ export default function Staff({ admin }: { admin: boolean }) {
                   <small>{m.category}</small>
                   <h3>{m.name}</h3>
                   <p>{rupiah(m.price)}</p>
-                  {tab === "Kelola Menu" && (
-                    <button
-                      aria-label={"Edit " + m.name}
-                      onClick={() => setEdit(m)}
-                    >
-                      <Pencil size={14} /> Edit
-                    </button>
+                  {managing && (
+                    <div className="menu-tools">
+                      <button
+                        aria-label={"Edit " + m.name}
+                        onClick={() => setEdit(m)}
+                      >
+                        <Pencil size={13} /> Edit
+                      </button>
+                      <button
+                        aria-label={"Salin link " + m.name}
+                        onClick={async () => {
+                          const url = menuLink(m.id);
+                          try {
+                            await navigator.clipboard.writeText(url);
+                            setCopied(m.id);
+                          } catch {
+                            prompt("Salin link menu", url);
+                          }
+                        }}
+                      >
+                        <Link2 size={14} /> {copied === m.id ? "Tersalin" : "Salin link"}
+                      </button>
+                    </div>
                   )}
                 </div>
                 <button
@@ -562,9 +605,9 @@ export default function Staff({ admin }: { admin: boolean }) {
             categories={names}
             menu={edit}
             busy={busy}
-            submit={(m, file) =>
+            submit={(m, photos) =>
               run(async () => {
-                await save(m, file);
+                await save(m, photos);
                 setEdit(undefined);
               })
             }
@@ -643,6 +686,53 @@ function Codes() {
     </>
   );
 }
+function PhotoSlot({
+  index,
+  photo,
+  change,
+}: {
+  index: number;
+  photo?: string | File;
+  change: (photo?: File) => void;
+}) {
+  const [preview, setPreview] = useState("");
+  useEffect(() => {
+    if (!(photo instanceof File)) return;
+    const url = URL.createObjectURL(photo);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
+  const src = typeof photo === "string" ? photo : preview;
+  const label = index === 0 ? "Foto utama" : "Foto " + (index + 1);
+  return (
+    <div className="photo-slot">
+      <label>
+        {photo ? <img alt="" src={src} /> : <ImagePlus size={20} />}
+        <span>{label}</span>
+        <input
+          aria-label={label}
+          type="file"
+          accept="image/*"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) change(file);
+            e.target.value = "";
+          }}
+        />
+      </label>
+      {photo && (
+        <button
+          type="button"
+          aria-label={"Hapus " + label}
+          onClick={() => change()}
+        >
+          <Trash2 size={14} />
+        </button>
+      )}
+    </div>
+  );
+}
+
 function Editor({
   categories,
   menu,
@@ -651,20 +741,15 @@ function Editor({
 }: {
   menu: Menu;
   categories: string[];
-  submit: (m: Menu, file?: File) => void;
+  submit: (m: Menu, photos: (string | File)[]) => void;
   busy: boolean;
 }) {
   const [groups, setGroups] = useState(() =>
     structuredClone(menu.variants ?? []),
   );
-  const [file, setFile] = useState<File>();
-  const [preview, setPreview] = useState(menu.image_url);
-  useEffect(() => {
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+  const [photos, setPhotos] = useState<(string | File)[]>(() =>
+    [menu.image_url, ...(menu.gallery_urls ?? [])].filter(Boolean),
+  );
   function update() {
     setGroups(structuredClone(groups));
   }
@@ -683,7 +768,7 @@ function Editor({
             is_available: data.has("stock"),
             variants: groups.length ? groups : null,
           },
-          file,
+          photos,
         );
       }}
     >
@@ -705,19 +790,22 @@ function Editor({
           defaultValue={menu.description}
         />
       </label>
-      <label className="upload">
-        {preview ? (
-          <img alt="Pratinjau" src={preview} />
-        ) : (
-          <ImagePlus size={28} />
-        )}{" "}
-        {preview ? "Ganti foto" : "Unggah foto"}
-        <input
-          type="file"
-          accept="image/*"
-          onChange={(e) => setFile(e.target.files?.[0])}
-        />
-      </label>
+      <fieldset className="menu-photos">
+        <legend>Foto produk</legend>
+        {[0, 1, 2].map((i) => (
+          <PhotoSlot
+            key={i}
+            index={i}
+            photo={photos[i]}
+            change={(file) => {
+              const next = photos.slice();
+              if (file) next[i] = file;
+              else next.splice(i, 1);
+              setPhotos(next.filter(Boolean));
+            }}
+          />
+        ))}
+      </fieldset>
       <div className="edit-pair">
         <label>
           Harga (Rp)

@@ -191,8 +191,8 @@ header {
   position: relative;
   border-radius: 28px;
   overflow: hidden;
-  background: #ffb78f;
-  height: clamp(244px, 24vw, 296px);
+  background: var(--fill);
+  aspect-ratio: 3 / 1;
   isolation: isolate;
   animation-delay: 0.05s;
   touch-action: pan-y;
@@ -205,13 +205,7 @@ header {
   overflow: hidden;
   text-align: left;
   border-radius: inherit;
-  background: #ffb78f;
-}
-.promo.matcha {
-  background: #c8d9ae;
-}
-.promo.croissant {
-  background: #f6d799;
+  background: var(--fill);
 }
 .banner .promo:active {
   transform: none;
@@ -223,26 +217,9 @@ header {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 70% 52%;
+  object-position: center;
   animation: appear 0.6s var(--spring);
 }
-.promo > span {
-  position: relative;
-  display: flex;
-  align-items: start;
-  flex-direction: column;
-  padding-left: 5%;
-  width: 56%;
-  animation: rise 0.5s var(--spring);
-}
-.promo b {
-  font-size: clamp(38px, 4.2vw, 58px);
-  line-height: 1.1;
-  letter-spacing: -0.046em;
-  font-weight: 800;
-}
-.promo small,
-.promo strong,
 .cart-link,
 .state,
 .ticket small,
@@ -251,51 +228,8 @@ header {
   align-items: center;
   gap: 8px;
 }
-.promo small {
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.13em;
-  margin-bottom: 12px;
-  color: #251612;
-}
-.promo em {
-  font:
-    500 15px/1.5 "Inter Variable",
-    sans-serif;
-  letter-spacing: -0.02em;
-  margin-top: 10px;
-}
-.promo strong {
-  background: var(--ink);
-  color: white;
-  padding: 0 20px;
-  min-height: 44px;
-  border-radius: 99px;
-  font-size: 14px;
-  margin-top: 22px;
-  gap: 16px;
-}
-.promo strong svg,
 .cart-link svg {
   transition: transform 0.25s var(--spring);
-}
-.promo:active strong {
-  transform: scale(0.94);
-}
-.promo.custom {
-  border-radius: 28px;
-  height: 230px;
-  background: #ffe1d3;
-}
-.custom b {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-}
-.custom > img {
-  width: 44%;
 }
 .dots,
 .arrows {
@@ -1390,7 +1324,6 @@ form label,
   .cta:hover {
     transform: translateY(-1px);
   }
-  .promo:hover strong svg,
   .cart:hover .cart-link svg {
     transform: translateX(3px);
   }
@@ -1415,24 +1348,6 @@ form label,
   }
   .admin .sheet-inner {
     min-height: 100%;
-  }
-}
-@media (min-width: 960px) {
-  .banner .promo > img {
-    width: auto;
-    max-width: none;
-    height: 100%;
-    top: 0;
-    right: 0;
-    mask-image: linear-gradient(90deg, transparent, #000 19%);
-  }
-}
-@media (min-width: 768px) and (max-width: 959px) {
-  .promo > img {
-    object-position: 70% center;
-  }
-  .promo b {
-    font-size: clamp(32px, 4.3vw, 41px);
   }
 }
 @media (max-width: 1090px) {
@@ -1505,43 +1420,9 @@ form label,
   .badge svg {
     width: 13px;
   }
-  .banner,
-  .promo.custom {
-    height: clamp(180px, 46vw, 232px);
-    border-radius: 22px;
+  .banner {
+    border-radius: 16px;
   }
-  .promo > img {
-    object-position: 60% center;
-  }
-  .promo > span {
-    padding-left: 6%;
-    padding-bottom: 9px;
-    width: 52%;
-  }
-  .promo b {
-    font-size: clamp(25px, 6.95vw, 39px);
-    max-width: 6em;
-  }
-  .promo small {
-    font-size: 10px;
-    margin-bottom: 8px;
-    gap: 5px;
-  }
-  .promo small svg {
-    width: 13px;
-    height: 13px;
-  }
-  .promo strong {
-    font-size: 12px;
-    min-height: 34px;
-    margin-top: 13px;
-    padding: 0 13px;
-    gap: 7px;
-  }
-  .promo strong svg {
-    width: 14px;
-  }
-  .promo em,
   .arrows {
     display: none;
   }
@@ -1892,9 +1773,6 @@ form label,
     width: 46px;
     height: 46px;
   }
-  .promo strong {
-    padding: 0 10px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -1959,4 +1837,50 @@ form label,
   inset: auto 0 0;
   margin: 0 auto;
   border-radius: 28px 28px 0 0;
+}
+
+.product-page section > * {
+  min-width: 0;
+}
+.gallery-track {
+  display: flex;
+  height: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.gallery-track img {
+  flex: 0 0 100%;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+.gallery > button {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  left: 12px;
+  background: #fffffff2;
+}
+.gallery > button + button {
+  left: auto;
+  right: 12px;
+}
+.gallery .dots,
+.banner .dots {
+  bottom: 8px;
+  background: #ffffffdf;
+  border-radius: 18px;
+  padding: 0 4px;
+}
+.gallery .dots button,
+.banner .dots button {
+  min-height: 26px;
+}
+.gallery .dots button:before,
+.banner .dots button:before {
+  background: #979491;
+}
+.gallery .dots [aria-pressed="true"]:before,
+.banner .dots [aria-pressed="true"]:before {
+  background: var(--ink);
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Plus, Pencil, Trash2, ImagePlus } from "lucide-react";
-import { Banner, Category, Menu, Storefront } from "./model";
+import { menuLink, Banner, Category, Menu, Storefront } from "./model";
 import { Sheet } from "./common";
 import { updateStore, deleteSetting } from "./data";
 
@@ -25,6 +25,15 @@ export function StoreSettings({ store, items, banner, onSaved }: Props) {
     setSrc(tmp);
     return () => URL.revokeObjectURL(tmp);
   }, [file]);
+  function linkedMenu(link: string) {
+    try {
+      const url = new URL(link, location.origin);
+      if (url.origin !== location.origin || url.pathname !== "/") return;
+      return items.find((m) => m.id === url.searchParams.get("menu"));
+    } catch {
+      return undefined;
+    }
+  }
   function open(entry: Category | Banner) {
     setEdit(entry);
     setSrc(entry.image_url);
@@ -60,7 +69,7 @@ export function StoreSettings({ store, items, banner, onSaved }: Props) {
       <div className="row config-head">
         <p>
           {banner
-            ? "Banner aktif tampil sesuai urutan saat menu tersedia."
+            ? "Gunakan gambar 3:1. Salin link produk dari Kelola Menu."
             : "Perubahan nama kategori berlaku untuk semua menu terkait."}
         </p>
         <button
@@ -71,8 +80,6 @@ export function StoreSettings({ store, items, banner, onSaved }: Props) {
               banner
                 ? {
                     id: "",
-                    title: "",
-                    caption: "",
                     menu_id: items[0].id,
                     image_url: "",
                     enabled: true,
@@ -89,9 +96,9 @@ export function StoreSettings({ store, items, banner, onSaved }: Props) {
       {!edit && error && <p role="alert">{error}</p>}
       <div className={"settings-grid " + table}>
         {rows.map((r) => {
-          const promo = "title" in r;
-          const title = promo ? r.title : r.name;
+          const promo = "menu_id" in r;
           const menu = promo ? items.find((m) => m.id === r.menu_id) : null;
+          const title = promo ? menu?.name ?? "Menu dihapus" : r.name;
           return (
             <article key={r.id}>
               <img src={r.image_url} alt={title} />
@@ -111,7 +118,6 @@ export function StoreSettings({ store, items, banner, onSaved }: Props) {
                       : items.filter((m) => m.category === r.name).length +
                         " menu"}
                   </p>
-                  {promo && <small>{menu?.name}</small>}
                 </div>
                 <button
                   className="icon"
@@ -139,31 +145,34 @@ export function StoreSettings({ store, items, banner, onSaved }: Props) {
               e.preventDefault();
               const form = new FormData(e.currentTarget);
               const get = (key: string) => String(form.get(key) ?? "").trim();
-              const fields =
-                "title" in edit
-                  ? {
-                      ...edit,
-                      title: get("title"),
-                      caption: get("caption"),
-                      enabled: form.has("enabled"),
-                      position: Number(get("position")),
-                      menu_id: get("menu_id"),
-                    }
-                  : { ...edit, name: get("name") };
-              if (
-                ("title" in fields && !fields.title) ||
-                ("name" in fields &&
-                  (!fields.name || fields.name.toLowerCase() === "semua"))
-              ) {
-                setError("Isi nama atau judul yang valid.");
-                return;
+              let fields: Banner | Category;
+              if ("menu_id" in edit) {
+                const target = linkedMenu(get("link"));
+                if (!target) {
+                  setError("Pilih menu atau tempel link detail menu dari toko ini.");
+                  return;
+                }
+                fields = {
+                  id: edit.id,
+                  image_url: edit.image_url,
+                  enabled: edit.enabled,
+                  position: edit.position,
+                  menu_id: target.id,
+                };
+              } else {
+                const name = get("name");
+                if (!name || name.toLowerCase() === "semua") {
+                  setError("Isi nama kategori yang valid.");
+                  return;
+                }
+                fields = { ...edit, name };
               }
               apply(() => updateStore(table, fields, file));
             }}
           >
-            <label className="upload">
+            <label className={banner ? "upload banner-upload" : "upload"}>
               {src ? <img alt="Pratinjau" src={src} /> : <ImagePlus />}
-              {src ? "Ganti foto" : "Unggah foto"}
+              <span>{src ? "Ganti foto" : "Unggah foto"}</span>
               <input
                 type="file"
                 required={!edit.image_url}
@@ -171,56 +180,24 @@ export function StoreSettings({ store, items, banner, onSaved }: Props) {
                 onChange={(e) => setFile(e.target.files?.[0])}
               />
             </label>
-            {"title" in edit ? (
-              <>
-                <p>Foto horizontal 3:1 dengan objek di sebelah kanan.</p>
-                <label>
-                  Judul banner
-                  <input
-                    required
-                    maxLength={60}
-                    name="title"
-                    defaultValue={edit.title}
-                  />
-                </label>
-                <label>
-                  Deskripsi
-                  <input
-                    maxLength={110}
-                    name="caption"
-                    defaultValue={edit.caption}
-                  />
-                </label>
-                <label>
-                  Menu tujuan
-                  <select name="menu_id" required defaultValue={edit.menu_id}>
-                    {items.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Urutan
-                  <input
-                    required
-                    name="position"
-                    defaultValue={edit.position}
-                    type="number"
-                    min={1}
-                    max={999}
-                  />
-                </label>
-                <label className="available">
-                  <input
-                    type="checkbox"
-                    name="enabled"
-                    defaultChecked={edit.enabled}
-                  />
-                  Tampilkan banner
-                </label>
-              </>
+            {"menu_id" in edit ? (
+              <label>
+                Link menu
+                <input
+                  name="link"
+                  required
+                  list="menu-links"
+                  placeholder="Pilih atau tempel link menu"
+                  defaultValue={edit.id ? menuLink(edit.menu_id) : ""}
+                />
+                <datalist id="menu-links">
+                  {items.map((m) => (
+                    <option key={m.id} value={menuLink(m.id)}>
+                      {m.name}
+                    </option>
+                  ))}
+                </datalist>
+              </label>
             ) : (
               <label>
                 Nama kategori

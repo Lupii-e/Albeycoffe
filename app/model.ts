@@ -9,6 +9,7 @@ export type Menu = {
   description: string;
   price: number;
   image_url: string;
+  gallery_urls?: string[];
   category: string;
   variants: Group[] | null;
   is_available: boolean;
@@ -62,10 +63,12 @@ export function lineFor(menu: Menu, choices: string[], qty = 1): Line {
 }
 
 export type Category = { id: string; name: string; image_url: string };
+export function menuLink(id: string) {
+  return location.origin + "/?menu=" + encodeURIComponent(id);
+}
+
 export type Banner = {
   id: string;
-  title: string;
-  caption: string;
   menu_id: string;
   image_url: string;
   position: number;
@@ -74,17 +77,9 @@ export type Banner = {
 export type Storefront = { categories: Category[]; banners: Banner[] };
 export function initialStore(items: Menu[]): Storefront {
   const promos = [
-    ["Kopi Susu Aren", "/aren.webp", "Espresso, susu, dan manisnya gula aren."],
-    [
-      "Matcha Latte",
-      "/matcha.webp",
-      "Matcha Jepang berpadu dengan lembutnya susu.",
-    ],
-    [
-      "Butter Croissant",
-      "/croissant.webp",
-      "Lapisan pastry renyah untuk teman ngopi.",
-    ],
+    ["Kopi Susu Aren", "/aren.webp"],
+    ["Matcha Latte", "/matcha.webp"],
+    ["Butter Croissant", "/croissant.webp"],
   ];
   return {
     categories: categories.map((name, i) => ({
@@ -92,14 +87,12 @@ export function initialStore(items: Menu[]): Storefront {
       id: String(i),
       image_url: "/category-" + (i + 1) + ".webp",
     })),
-    banners: promos.flatMap(([title, image_url, caption], i) => {
+    banners: promos.flatMap(([title, image_url], i) => {
       const menu = items.find((m) => m.name === title);
       return menu
         ? [
             {
               id: String(i),
-              title,
-              caption,
               image_url,
               menu_id: menu.id,
               position: i + 1,

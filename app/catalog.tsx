@@ -1,7 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import {
   ArrowLeft,
-  ArrowRight,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -10,8 +9,6 @@ import {
   Plus,
   ShoppingBag,
   SlidersHorizontal,
-  Coffee,
-  Utensils,
 } from "lucide-react";
 import { Storefront, lineFor, Line, Menu, rupiah } from "./model";
 import { Photo, SearchBar, Sheet } from "./common";
@@ -50,31 +47,10 @@ export function Promo({
     >
       <button
         key={slide.id}
-        className={
-          ["/aren.webp", "/matcha.webp", "/croissant.webp"].includes(
-            slide.image_url,
-          )
-            ? "promo " + slide.image_url.slice(1, -5)
-            : "promo custom"
-        }
+        className="promo"
         onClick={() => visit(slide.menu)}
       >
-        <img alt="" src={slide.image_url} fetchPriority="high" />
-        <span>
-          <small>
-            {slide.menu.category === "Snack" ? (
-              <Utensils size={16} />
-            ) : (
-              <Coffee size={16} />
-            )}{" "}
-            Pilihan Albey
-          </small>
-          <b>{slide.title}</b>
-          <em>{slide.caption}</em>
-          <strong>
-            Pesan sekarang <ArrowRight size={17} />
-          </strong>
-        </span>
+        <img alt={slide.menu.name} src={slide.image_url} fetchPriority="high" />
       </button>
       {slides.length > 1 && (
         <>
@@ -82,7 +58,7 @@ export function Promo({
             {slides.map((c, i) => (
               <button
                 key={c.id}
-                aria-label={"Tampilkan " + c.title}
+                aria-label={"Tampilkan " + c.menu.name}
                 aria-pressed={i === current}
                 onClick={() => setIndex(i)}
               />
@@ -180,12 +156,53 @@ export function ProductPage({
         />
       </div>
       <section>
-        <div className="large-photo">
-          <Photo menu={menu} />
-        </div>
+        <ProductGallery menu={menu} />
         <ProductOptions menu={menu} already={already} add={add} />
       </section>
     </main>
+  );
+}
+
+function ProductGallery({ menu }: { menu: Menu }) {
+  const photos = [menu.image_url, ...(menu.gallery_urls ?? [])].filter(Boolean);
+  const track = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+  if (photos.length < 2) {
+    return <div className="large-photo"><Photo menu={menu} /></div>;
+  }
+  function show(index: number) {
+    const el = track.current!;
+    el.scrollTo({ left: index * el.clientWidth, behavior: "smooth" });
+  }
+  return (
+    <div className="large-photo gallery">
+      <div
+        className="gallery-track"
+        ref={track}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          setActive(Math.round(el.scrollLeft / el.clientWidth));
+        }}
+      >
+        {photos.map((url, i) => (
+          <img key={i} src={url} alt={menu.name + ", foto " + (i + 1)} />
+        ))}
+      </div>
+      <button className="icon" aria-label="Foto sebelumnya"
+        onClick={() => show((active + photos.length - 1) % photos.length)}>
+        <ChevronLeft size={18} />
+      </button>
+      <button className="icon" aria-label="Foto berikutnya"
+        onClick={() => show((active + 1) % photos.length)}>
+        <ChevronRight size={18} />
+      </button>
+      <div className="dots">
+        {photos.map((_, i) => (
+          <button key={i} aria-label={"Foto " + (i + 1)}
+            aria-pressed={i === active} onClick={() => show(i)} />
+        ))}
+      </div>
+    </div>
   );
 }
 

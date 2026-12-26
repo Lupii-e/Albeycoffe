@@ -526,7 +526,7 @@ export function Overview({
               <button onClick={() => go("Laporan Penjualan")}>
                 Laporan penjualan <ArrowRight size={16} />
               </button>
-              <button onClick={() => go("Stok Cepat")}>
+              <button onClick={() => go("Kelola Menu")}>
                 {items.filter((m) => !m.is_available).length} menu habis{" "}
                 <ArrowRight size={16} />
               </button>

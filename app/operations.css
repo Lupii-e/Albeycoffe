@@ -157,18 +157,18 @@ body:has(.admin, .kitchen) {
 }
 .metrics b {
   display: block;
-  font-size: clamp(19px, 1.8vw, 27px);
+  font-size: clamp(18px, 1.6vw, 22px);
   line-height: 1.2;
   letter-spacing: -0.05em;
-  margin-top: 18px;
+  margin-top: 12px;
   overflow-wrap: anywhere;
 }
 .live-link {
   display: flex;
-  background: #ffdbca;
+  background: #fff4ed;
+  border: 1px solid #f1d9ca;
   justify-content: start;
   width: 100%;
-  border: 0;
   text-align: left;
   gap: 16px;
 }
@@ -549,33 +549,7 @@ body:has(.admin, .kitchen) {
   aspect-ratio: 1;
   object-fit: cover;
 }
-.banner .promo.custom {
-  height: 100%;
-  border-radius: inherit;
-}
 
-.banner .promo.custom:after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, #140a05ef, #140a059c 42%, transparent 85%);
-}
-.banner .promo.custom > span {
-  z-index: 1;
-  color: white;
-}
-.banner .promo.custom small,
-.banner .promo.custom em {
-  color: white;
-}
-.banner .promo b,
-.banner .promo em {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-}
 @media (max-width: 1140px) {
   .metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -700,40 +674,12 @@ body:has(.admin, .kitchen) {
 .admin header .row {
   flex: none;
 }
-.banner .promo.custom span {
-  padding-right: 6px;
-}
 
-.banner .promo.custom b {
-  font-size: clamp(29px, 3.7vw, 46px);
-}
-.banner .promo.custom strong {
-  margin-top: 12px;
-}
-.banner .promo.custom > img {
-  width: 100%;
-  inset: 0;
-  height: 100%;
-  object-position: 68% center;
-  mask-image: none;
-}
 .ops .sheet form .available {
   display: flex;
   align-items: center;
 }
 @media (max-width: 767px) {
-  .banner .promo.custom small {
-    margin-bottom: 6px;
-  }
-  .banner .promo.custom em {
-    display: none;
-  }
-  .banner .promo.custom b {
-    font-size: clamp(20px, 6.1vw, 33px);
-  }
-  .banner .promo.custom strong {
-    margin-top: 10px;
-  }
   .ops .cta {
     white-space: nowrap;
   }
@@ -768,18 +714,6 @@ body:has(.admin, .kitchen) {
   }
 }
 
-.banner .promo small {
-  margin-bottom: 8px;
-}
-.banner .promo b {
-  max-width: 100%;
-}
-.banner .promo em {
-  margin-top: 6px;
-}
-.banner .promo strong {
-  margin-top: 14px;
-}
 .ops h2 {
   font-weight: 750;
 }
@@ -800,14 +734,6 @@ body:has(.admin, .kitchen) {
   overflow-wrap: anywhere;
 }
 @media (max-width: 767px) {
-  .banner .promo.small strong,
-  .banner .promo strong {
-    margin-top: 10px;
-  }
-  .banner .promo b {
-    font-size: clamp(19px, 6vw, 32px);
-    max-width: 7.1em;
-  }
   .ops .sheet label input,
   .ops .sheet select {
     font-size: 16px;
@@ -957,5 +883,210 @@ body:has(.admin, .kitchen) {
   }
   .admin:has(.catalog-tabs) .toolbar {
     margin: 0 0 16px;
+  }
+}
+
+.admin {
+  font-size: 13px;
+}
+.admin header h1 {
+  font-size: 24px;
+  letter-spacing: -0.035em;
+}
+.admin .ops h2,
+.admin .sheet h2 {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+.admin .inventory h3,
+.admin .settings-grid h3 {
+  font-size: 14px;
+}
+.admin .ops .panel,
+.admin .metrics > div,
+.admin .live-link,
+.admin .inventory article,
+.admin .settings-grid article {
+  border-radius: 14px;
+  box-shadow: none;
+}
+.admin .ops .panel,
+.admin .metrics > div,
+.admin .live-link {
+  padding: 16px;
+}
+.admin .inventory article {
+  border: 1px solid var(--line);
+  padding: 12px;
+  gap: 12px;
+}
+.admin .inventory img,
+.admin .inventory .placeholder {
+  width: clamp(64px, 6vw, 84px);
+  border-radius: 10px;
+}
+.admin .inventory .menu-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  margin-top: 3px;
+}
+.admin .menu-tools button {
+  font-size: 12px;
+  gap: 4px;
+  min-height: 30px;
+  color: #494542;
+}
+.admin .menu-tools button:hover {
+  color: var(--hot);
+}
+.admin .search,
+.admin .sheet input:not([type="checkbox"], [type="file"]),
+.admin .sheet select {
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: white;
+  box-shadow: none;
+}
+.admin .sheet input:not([type="checkbox"], [type="file"]),
+.admin .sheet select {
+  height: 43px;
+  font-size: 14px;
+}
+.admin .sheet .cta,
+.admin .toolbar .cta,
+.admin .config-head .cta {
+  border-radius: 10px;
+  font-size: 13px;
+  min-height: 42px;
+}
+.admin .sheet .menu-photos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  border: none;
+  padding: 0;
+  margin: 0 0 18px;
+}
+.menu-photos legend {
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.photo-slot {
+  position: relative;
+}
+.admin .sheet .photo-slot label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  aspect-ratio: 1;
+  border: 1px dashed #ccc7c0;
+  border-radius: 10px;
+  color: #635d58;
+  font-size: 11px;
+  overflow: hidden;
+  margin: 0;
+}
+.photo-slot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  inset: 0;
+}
+.admin .sheet .photo-slot input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.photo-slot label:focus-within {
+  outline: 2px solid var(--accent);
+}
+.admin .photo-slot button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: white;
+  min-height: 30px;
+  width: 30px;
+  border-radius: 8px;
+}
+.photo-slot img + span {
+  position: absolute;
+  bottom: 5px;
+  left: 5px;
+  color: white;
+  background: #161616d9;
+  padding: 3px 7px;
+  border-radius: 5px;
+  font-size: 10px;
+}
+.admin .ops .sheet .banner-upload {
+  padding: 0;
+  aspect-ratio: 3 / 1;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.admin .ops .sheet .banner-upload img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.banner-upload span {
+  position: relative;
+  background: white;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+.admin .account-setting {
+  margin-top: 12px;
+}
+.sign-out {
+  padding-inline: 14px;
+  border: 1px solid #f2d3cc;
+  color: #a5311d;
+  border-radius: 10px;
+  font-size: 13px;
+}
+@media (min-width: 768px) {
+  .admin nav > * {
+    min-height: 40px;
+    font-size: 13px;
+    border-radius: 9px;
+    gap: 10px;
+    padding-inline: 14px;
+  }
+  .admin nav {
+    padding-top: 102px;
+    gap: 4px;
+  }
+  .admin nav a {
+    background: #fff3ee;
+    padding-block: 11px;
+  }
+  .admin .brand img {
+    width: 142px;
+  }
+  .admin .sheet {
+    width: min(440px, 100%);
+    border-radius: 18px 0 0 18px;
+  }
+}
+@media (max-width: 767px) {
+  .admin header h1 {
+    font-size: 21px;
+  }
+  .admin .sheet input:not([type="checkbox"], [type="file"]),
+  .admin .sheet select {
+    font-size: 16px;
   }
 }

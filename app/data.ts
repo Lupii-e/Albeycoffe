@@ -172,9 +172,13 @@ async function upload(file: File) {
   }
   throw Error("Pilih foto.");
 }
-export async function save(menu: Menu, file?: File) {
+export async function save(menu: Menu, photos: (string | File)[]) {
   const { id, ...fields } = menu;
-  if (file) fields.image_url = await upload(file);
+  const urls = await Promise.all(
+    photos.map((photo) => typeof photo === "string" ? photo : upload(photo)),
+  );
+  fields.image_url = urls[0] ?? "";
+  fields.gallery_urls = urls.slice(1);
   if (!db) return local("save", { id, ...fields });
   unwrap(
     await (
