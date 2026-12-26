@@ -1030,7 +1030,12 @@ body:has(.admin, .kitchen) {
   border-radius: 5px;
   font-size: 10px;
 }
+.admin .ops .sheet .banner-size {
+  font-size: 12px;
+  margin: 6px 0 16px;
+}
 .admin .ops .sheet .banner-upload {
+  margin-bottom: 0;
   padding: 0;
   aspect-ratio: 3 / 1;
   overflow: hidden;

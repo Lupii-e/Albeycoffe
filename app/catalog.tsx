@@ -191,19 +191,20 @@ export function ProductPage({
 }: { menu: Menu; back: () => void; already: number } & Actions) {
   return (
     <main className="product-page">
-      <div className="row">
-        <button className="icon" onClick={back} aria-label="Kembali ke menu">
-          <ArrowLeft />
-        </button>
-        <h1>Detail Menu</h1>
-        <Favorite
-          menu={menu}
-          saved={favorites.includes(menu.id)}
-          toggle={toggle}
-        />
-      </div>
       <section>
-        <ProductGallery menu={menu} />
+        <div className="product-hero">
+          <ProductGallery menu={menu} />
+          <div className="row product-nav">
+            <button className="icon" onClick={back} aria-label="Kembali ke menu">
+              <ArrowLeft />
+            </button>
+            <Favorite
+              menu={menu}
+              saved={favorites.includes(menu.id)}
+              toggle={toggle}
+            />
+          </div>
+        </div>
         <ProductOptions menu={menu} already={already} add={add} />
       </section>
     </main>
@@ -282,15 +283,20 @@ function ProductOptions({
         </div>
       ) : (
         <>
+          <div className="product-title">
+            <h1>{menu.name}</h1>
+            <strong>{rupiah(line?.unit_price ?? menu.price)}</strong>
+          </div>
           <small>{menu.category}</small>
-          <h2>{menu.name}</h2>
-          <p>{menu.description}</p>
+          {menu.description && <p>{menu.description}</p>}
         </>
       )}
-      <div className="row price">
-        <strong>{rupiah(line?.unit_price ?? menu.price)}</strong>
-        <Counter value={qty} onChange={setQty} />
-      </div>
+      {compact && (
+        <div className="row price">
+          <strong>{rupiah(line?.unit_price ?? menu.price)}</strong>
+          <Counter value={qty} onChange={setQty} />
+        </div>
+      )}
       {menu.variants?.map((g, i) => (
         <fieldset key={i}>
           <legend>{g.group}</legend>
@@ -309,24 +315,30 @@ function ProductOptions({
                     <small> +{rupiah(o.extra_price)}</small>
                   )}
                 </span>
-                {choice[i] === o.label && <Check size={16} />}
+                {compact && choice[i] === o.label && <Check size={16} />}
               </button>
             ))}
           </div>
         </fieldset>
       ))}
       <div className="product-action">
+        {!compact && <Counter value={qty} onChange={setQty} />}
         <button
           disabled={!line || !valid}
           className="cta"
           onClick={() => line && add(line)}
         >
-          <ShoppingBag size={19} />
-          {!line
-            ? "Habis"
-            : !valid
-              ? "Maksimal 99 per menu"
-              : "Tambah · " + rupiah(line.unit_price * qty)}
+          {compact && <ShoppingBag size={19} />}
+          {!line ? (
+            "Habis"
+          ) : !valid ? (
+            "Maksimal 99 per menu"
+          ) : (
+            <>
+              Tambah{compact ? " · " : " "}
+              <span>{rupiah(line.unit_price * qty)}</span>
+            </>
+          )}
         </button>
       </div>
     </div>

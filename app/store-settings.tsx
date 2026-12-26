@@ -180,6 +180,9 @@ export function StoreSettings({ store, items, banner, onSaved }: Props) {
                 onChange={(e) => setFile(e.target.files?.[0])}
               />
             </label>
+            {banner && (
+              <p className="banner-size">Rasio 3:1 · Ukuran ideal 990 × 330 px</p>
+            )}
             {"menu_id" in edit ? (
               <label>
                 Link menu
