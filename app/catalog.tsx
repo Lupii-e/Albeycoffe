@@ -18,8 +18,10 @@ export function Promo({
   list,
   visit,
   store,
+  paused,
 }: {
   store: Storefront;
+  paused: boolean;
   list: Menu[];
   visit: OpenProduct;
 }) {
@@ -29,29 +31,74 @@ export function Promo({
     const menu = list.find((m) => m.is_available && m.id === c.menu_id);
     return menu && c.enabled ? [{ ...c, menu }] : [];
   });
-  if (!slides.length) return null;
-  const current = index % slides.length;
-  const slide = slides[current];
+  const [interacting, setInteracting] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const count = slides.length;
+  useEffect(() => {
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    if (count < 2 || paused || focused || interacting) return;
+    let timer: number;
+    function schedule() {
+      window.clearTimeout(timer);
+      if (document.hidden || motion.matches) return;
+      timer = window.setTimeout(() => setIndex((i) => (i + 1) % count), 4000);
+    }
+    schedule();
+    document.addEventListener("visibilitychange", schedule);
+    motion.addEventListener("change", schedule);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", schedule);
+      motion.removeEventListener("change", schedule);
+    };
+  }, [count, index, paused, focused, interacting]);
+  if (!count) return null;
+  const current = index % count;
   function move(delta: number) {
-    setIndex((current + delta + slides.length) % slides.length);
+    setIndex((current + delta + count) % count);
   }
   return (
     <section
       className="banner"
       aria-label="Pilihan Albey"
-      onTouchStart={(e) => (origin.current = e.touches[0].clientX)}
+      onPointerEnter={(e) => {
+        if (e.pointerType === "mouse") setInteracting(true);
+      }}
+      onPointerLeave={() => setInteracting(false)}
+      onFocus={(e) => {
+        setFocused(e.target.matches(":focus-visible"));
+      }}
+      onBlur={() => setFocused(false)}
+      onTouchStart={(e) => {
+        setInteracting(true);
+        origin.current = e.touches[0].clientX;
+      }}
+      onTouchCancel={() => setInteracting(false)}
       onTouchEnd={(e) => {
+        setInteracting(false);
         const distance = e.changedTouches[0].clientX - origin.current;
         if (Math.abs(distance) > 48) move(distance < 0 ? 1 : -1);
       }}
     >
-      <button
-        key={slide.id}
-        className="promo"
-        onClick={() => visit(slide.menu)}
+      <div
+        className="promo-track"
+        style={{ translate: -100 * current + "% 0" }}
       >
-        <img alt={slide.menu.name} src={slide.image_url} fetchPriority="high" />
-      </button>
+        {slides.map((slide, i) => (
+          <button
+            key={slide.id}
+            className="promo"
+            inert={i !== current}
+            onClick={() => visit(slide.menu)}
+          >
+            <img
+              alt={slide.menu.name}
+              src={slide.image_url}
+              fetchPriority={i === 0 ? "high" : "auto"}
+            />
+          </button>
+        ))}
+      </div>
       {slides.length > 1 && (
         <>
           <div className="dots">

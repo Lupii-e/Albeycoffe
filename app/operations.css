@@ -639,7 +639,8 @@ body:has(.admin, .kitchen) {
     max-width: none;
   }
   .catalog .tiles button {
-    flex: 1 0 18%;
+    flex: 1 0 auto;
+    padding-inline: 2px;
   }
 }
 @media (max-width: 365px) {
@@ -775,7 +776,8 @@ body:has(.admin, .kitchen) {
 }
 @media (max-width: 767px) {
   .catalog .tiles button {
-    max-width: 96px;
+    max-width: none;
+    white-space: nowrap;
   }
   .ops .settings-grid h3 {
     font-size: 15px;

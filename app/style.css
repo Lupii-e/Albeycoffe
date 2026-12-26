@@ -138,6 +138,41 @@ header,
 header {
   margin-bottom: 22px;
 }
+body:has(.catalog, .customer-entry),
+.welcome,
+.center.customer-entry {
+  background:
+    radial-gradient(ellipse 95% 82% at 15% 5%, #f7ded3, transparent 93%), #efefef;
+}
+body:has(.catalog, .customer-entry) {
+  background-size: 100% 100svh;
+  background-repeat: no-repeat;
+  background-color: #efefef;
+}
+.welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  animation: welcome-out 700ms ease-out forwards;
+}
+.welcome .logo {
+  width: clamp(130px, 36vw, 168px);
+}
+@keyframes welcome-out {
+  0%,
+  82% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+.catalog header .logo {
+  width: clamp(102px, 30vw, 158px);
+}
 .catalog,
 .product-page,
 .kitchen {
@@ -161,18 +196,31 @@ header {
 .head-actions {
   gap: 10px;
 }
-.badge {
-  display: flex;
+.table-tag {
+  display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 0 16px;
-  height: 42px;
-  border-radius: 99px;
-  background: var(--soft);
-  font-size: 14px;
+  height: 36px;
+  padding: 0 10px;
+  color: #59483e;
+  font-size: 12px;
+  font-weight: 500;
+  background: #ffffffa8;
+  border: 1px solid #e6d7ce;
+  border-radius: 12px;
 }
-.badge svg {
-  color: var(--hot);
+.table-tag:before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #d76640;
+}
+.table-tag b {
+  color: #34241b;
+  font-size: 13px;
+  padding-left: 7px;
+  border-left: 1px solid #e4d5cd;
 }
 .cart-count b {
   position: absolute;
@@ -197,14 +245,20 @@ header {
   animation-delay: 0.05s;
   touch-action: pan-y;
 }
+.promo-track {
+  height: 100%;
+  display: flex;
+  transition: translate 480ms var(--spring);
+}
 .promo {
   display: block;
+  flex: 0 0 100%;
+  min-height: 0;
   width: 100%;
   height: 100%;
   position: relative;
   overflow: hidden;
   text-align: left;
-  border-radius: inherit;
   background: var(--fill);
 }
 .banner .promo:active {
@@ -346,8 +400,11 @@ button.filter[aria-pressed="true"] {
 .tiles [aria-pressed="true"] img {
   animation: pop 0.4s var(--spring);
 }
+.menu-heading h2 {
+  font-size: 19px;
+}
 .menu-heading {
-  margin-bottom: 20px;
+  margin-bottom: 15px;
   align-items: baseline;
 }
 .menu-heading p {
@@ -371,7 +428,10 @@ button.filter[aria-pressed="true"] {
   box-shadow: var(--shadow);
 }
 .product {
-  --photo-gap: 6px;
+  --photo-gap: 5px;
+  border-radius: 17px;
+  border: 1px solid #2820180d;
+  box-shadow: 0 2px 6px #3b291105;
   position: relative;
   padding: var(--photo-gap) var(--photo-gap) 10px;
   display: flex;
@@ -383,6 +443,7 @@ button.filter[aria-pressed="true"] {
 }
 .product-info {
   display: block;
+  align-content: start;
   text-align: left;
   width: 100%;
   flex: 1;
@@ -440,25 +501,25 @@ button.filter[aria-pressed="true"] {
   white-space: nowrap;
 }
 .product-name {
-  font-size: 18px;
-  line-height: 1.4;
-  margin-top: 15px;
+  font-size: 15px;
+  line-height: 1.35;
+  margin-top: 10px;
   letter-spacing: -0.025em;
 }
 .description {
   font:
-    400 13px/1.55 "Inter Variable",
+    400 12px/1.4 "Inter Variable",
     sans-serif;
   margin-top: 4px;
   letter-spacing: 0;
 }
 .product .row {
-  margin: 12px 3px 0 8px;
+  margin: 6px 1px 0 8px;
   gap: 0;
   flex-wrap: wrap;
 }
 .product strong {
-  font-size: 18px;
+  font-size: 15px;
   letter-spacing: -0.028em;
 }
 .product .favorite {
@@ -1400,8 +1461,11 @@ form label,
   .logo {
     width: 139px;
   }
+  .catalog header {
+    margin-bottom: 14px;
+  }
   .head-actions {
-    gap: 7px;
+    gap: 8px;
   }
   .head-actions .icon {
     height: 39px;
@@ -1410,15 +1474,6 @@ form label,
   }
   .head-actions .icon svg {
     width: 19px;
-  }
-  .badge {
-    font-size: 12px;
-    padding: 0 11px;
-    gap: 5px;
-    height: 37px;
-  }
-  .badge svg {
-    width: 13px;
   }
   .banner {
     border-radius: 16px;
@@ -1442,15 +1497,15 @@ form label,
     width: 17px;
   }
   .tools {
-    margin: 18px 0 21px;
-    gap: 19px;
+    margin: 15px 0 16px;
+    gap: 14px;
   }
   .find {
     gap: 10px;
   }
   .search {
-    height: 48px;
-    padding: 0 16px;
+    height: 44px;
+    padding: 0 15px;
   }
   .search input {
     font-size: 16px;
@@ -1459,8 +1514,9 @@ form label,
     font-size: 14px;
   }
   button.filter {
-    width: 48px;
-    height: 48px;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
   }
   .tiles {
     gap: 0;
@@ -1471,17 +1527,16 @@ form label,
   .tiles button[aria-pressed="true"] {
     background: none;
     color: #666;
-    flex: 1;
     padding: 0;
     flex-direction: column;
-    gap: 7px;
+    gap: 6px;
     box-shadow: none;
     font-size: clamp(10px, 2.88vw, 13px);
     position: relative;
     border-radius: 15px;
   }
   .tiles span {
-    width: clamp(45px, 13.5vw, 62px);
+    width: clamp(42px, 12.5vw, 54px);
     box-shadow: var(--shadow);
     transition: box-shadow 0.25s;
   }
@@ -1506,8 +1561,11 @@ form label,
     width: 21px;
     background: var(--coral);
   }
+  .menu-heading h2 {
+    font-size: 17px;
+  }
   .menu-heading {
-    margin-bottom: 15px;
+    margin-bottom: 11px;
   }
   .menu-heading p {
     font-size: 12px;
@@ -1517,29 +1575,33 @@ form label,
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 15px;
   }
+  .products {
+    gap: 12px;
+  }
   .product {
-    border-radius: 19px;
+    border-radius: 15px;
     --photo-gap: 4px;
-    padding-bottom: 7px;
+    padding-bottom: 3px;
   }
   .thumb {
-    border-radius: 15px;
-    aspect-ratio: 1.04;
+    border-radius: 11px;
+    aspect-ratio: 1.14;
   }
   .product-name,
   .description {
     margin-inline: 6px;
   }
   .product-name {
-    font-size: clamp(14px, 3.9vw, 17px);
-    margin-top: 11px;
+    font-size: clamp(12.5px, 3.4vw, 14px);
+    margin-top: 8px;
+    font-weight: 650;
   }
   .description {
-    font-size: 11.8px;
-    margin-top: 3px;
+    font-size: 11px;
+    margin-top: 2px;
   }
   .product .row {
-    margin: 6px 0 0 6px;
+    margin: 1px 0 0 6px;
   }
   .product .favorite {
     top: calc(var(--photo-gap) + 7px);
@@ -1560,11 +1622,11 @@ form label,
     width: 16px;
   }
   .product strong {
-    font-size: clamp(13px, 3.6vw, 16px);
+    font-size: 13px;
   }
   .quick span {
-    width: 33px;
-    height: 33px;
+    width: 28px;
+    height: 28px;
   }
   .quick svg {
     width: 19px;
@@ -1741,9 +1803,6 @@ form label,
   .head-actions {
     gap: 5px;
   }
-  .badge {
-    padding: 0 8px;
-  }
   .products,
   .codes {
     gap: 10px;
@@ -1875,6 +1934,9 @@ form label,
 .gallery .dots button,
 .banner .dots button {
   min-height: 26px;
+}
+.banner .dots button {
+  padding-inline: 6px;
 }
 .gallery .dots button:before,
 .banner .dots button:before {

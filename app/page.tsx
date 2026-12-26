@@ -5,7 +5,6 @@ import {
   Heart,
   ShoppingBag,
   ArrowRight,
-  LockKeyhole,
   ScanQrCode,
   ReceiptText,
   Trash2,
@@ -25,6 +24,24 @@ function orderKey(table: string) {
 }
 
 export default function Page() {
+  const [welcome, setWelcome] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setWelcome(false), 700);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return (
+    <>
+      {welcome && (
+        <div className="welcome" aria-hidden="true">
+          <Logo />
+        </div>
+      )}
+      <CustomerPage />
+    </>
+  );
+}
+
+function CustomerPage() {
   const [table, setTable] = useState<string>();
   const [store, setStore] = useState<Storefront>({
     categories: [],
@@ -251,15 +268,10 @@ export default function Page() {
       setBusy(false);
     }
   }
-  if (table === undefined)
-    return (
-      <main className="center">
-        <Logo />
-      </main>
-    );
+  if (table === undefined) return null;
   if (!table)
     return (
-      <main className="center">
+      <main className="center customer-entry">
         <section className="entry">
           <Logo />
           <ScanQrCode size={48} />
@@ -323,10 +335,9 @@ export default function Page() {
             <Logo />
           </h1>
           <div className="head-actions">
-            <b className="badge">
-              <LockKeyhole size={15} />
-              Meja {table}
-            </b>
+            <span className="table-tag">
+              Meja <b>{table}</b>
+            </span>
             <button
               className="icon"
               aria-pressed={onlySaved}
@@ -350,7 +361,12 @@ export default function Page() {
         ))}
         {!onlySaved &&
           (ready ? (
-            <Promo store={store} list={list} visit={visit} />
+            <Promo
+              store={store}
+              list={list}
+              visit={visit}
+              paused={!!detail || open}
+            />
           ) : (
             <div className="banner skeleton" />
           ))}
