@@ -7,16 +7,18 @@ export function Logo() {
 export function SearchBar({
   change,
   value,
+  label = "Cari menu",
 }: {
   change: (s: string) => void;
   value?: string;
+  label?: string;
 }) {
   return (
     <label className="search">
       <Search size={20} />
       <input
-        aria-label="Cari menu"
-        placeholder="Cari menu..."
+        aria-label={label}
+        placeholder={label + "..."}
         type="search"
         value={value}
         onChange={(e) => change(e.target.value)}

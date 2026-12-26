@@ -829,9 +829,6 @@ body:has(.admin, .kitchen) {
   .admin nav .more-ops {
     display: flex;
   }
-  .admin nav > *:nth-child(8) {
-    grid-column: auto;
-  }
   .admin nav [aria-pressed="true"] {
     color: var(--ink);
     background: var(--coral);
@@ -851,5 +848,47 @@ body:has(.admin, .kitchen) {
   }
   .admin nav {
     border-radius: 22px;
+  }
+}
+
+.catalog-tabs {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.catalog-tabs button {
+  padding: 0 4px 11px;
+  color: var(--grey);
+  font-size: 15px;
+  border-bottom: 3px solid transparent;
+}
+.catalog-tabs span {
+  border-radius: 12px;
+  padding: 2px 8px;
+  font-size: 12px;
+  background: #eae8e4;
+}
+.catalog-tabs button[aria-pressed="true"] {
+  color: var(--ink);
+  border-color: var(--coral);
+}
+.catalog-tabs button[aria-pressed="true"] span {
+  background: var(--ink);
+  color: white;
+}
+@media (max-width: 600px) {
+  .admin .toolbar:has(.cta) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .admin .toolbar:has(.cta) .search {
+    flex: none;
+  }
+  .admin .toolbar .cta {
+    align-self: flex-end;
+  }
+  .admin:has(.catalog-tabs) .toolbar {
+    margin: 0 0 16px;
   }
 }

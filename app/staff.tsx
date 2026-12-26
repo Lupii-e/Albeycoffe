@@ -5,7 +5,6 @@ import {
   LayoutDashboard,
   ChartColumn,
   Images,
-  Tags,
   ClipboardList,
   Bell,
   BellOff,
@@ -59,6 +58,7 @@ function editorLabel(m: Menu) {
   return m.id ? "Edit Menu" : "Tambah Menu";
 }
 export default function Staff({ admin }: { admin: boolean }) {
+  const [showCategories, setShowCategories] = useState(false);
   const [more, setMore] = useState(false);
   const [manager, setManager] = useState(demo);
   const [visible, setVisible] = useState(false);
@@ -276,7 +276,6 @@ export default function Staff({ admin }: { admin: boolean }) {
         "Pesanan",
         "Kelola Menu",
         "Stok Cepat",
-        "Kategori",
         "Banner",
         "QR Meja",
         "Laporan Penjualan",
@@ -290,14 +289,20 @@ export default function Staff({ admin }: { admin: boolean }) {
           ClipboardList,
           BookOpen,
           ToggleRight,
-          Tags,
           Images,
           QrCode,
           ChartColumn,
         ]
       : [Inbox, ToggleRight]
   ).map((Icon) => <Icon key={Icon.displayName} size={18} />);
+  const managing = tab === "Kelola Menu";
+  const terms = query.toLowerCase().trim().split(/\s+/);
+  const matching = items.filter((m) => {
+    const haystack = (m.name + " " + m.category).toLowerCase();
+    return terms.every((term) => haystack.includes(term));
+  });
   function go(title: string) {
+    setShowCategories(false);
     setQuery("");
     setError("");
     if (title !== tab) setLoaded(false);
@@ -413,8 +418,28 @@ export default function Staff({ admin }: { admin: boolean }) {
         </Sheet>
       )}
 
-      {admin && tab === "Kelola Menu" && loaded && !names.length && (
-        <button onClick={() => go("Kategori")}>
+      {managing && (
+        <div
+          className="catalog-tabs"
+          role="group"
+          aria-label="Kelola menu dan kategori"
+        >
+          <button
+            aria-pressed={!showCategories}
+            onClick={() => setShowCategories(false)}
+          >
+            Menu <span>{items.length}</span>
+          </button>
+          <button
+            aria-pressed={showCategories}
+            onClick={() => setShowCategories(true)}
+          >
+            Kategori <span>{names.length}</span>
+          </button>
+        </div>
+      )}
+      {managing && loaded && !names.length && !showCategories && (
+        <button onClick={() => setShowCategories(true)}>
           Tambah kategori terlebih dahulu
         </button>
       )}
@@ -431,7 +456,7 @@ export default function Staff({ admin }: { admin: boolean }) {
         ) : (
           <div className="skeleton" />
         )
-      ) : tab === "Kategori" || tab === "Banner" ? (
+      ) : (managing && showCategories) || tab === "Banner" ? (
         loaded ? (
           <StoreSettings
             key={tab}
@@ -456,7 +481,11 @@ export default function Staff({ admin }: { admin: boolean }) {
       ) : (
         <>
           <div className="toolbar">
-            <SearchBar value={query} change={setQuery} />
+            <SearchBar
+              value={query}
+              change={setQuery}
+              label="Cari menu atau kategori"
+            />
             {tab === "Kelola Menu" && (
               <button
                 className="cta"
@@ -471,9 +500,7 @@ export default function Staff({ admin }: { admin: boolean }) {
             {!loaded ? (
               <div className="skeleton" />
             ) : (
-              !items.some((m) =>
-                m.name.toLowerCase().includes(query.trim().toLowerCase()),
-              ) && (
+              !matching.length && (
                 <div className="empty">
                   <BookOpen />
                   <h3>
@@ -482,38 +509,34 @@ export default function Staff({ admin }: { admin: boolean }) {
                 </div>
               )
             )}
-            {items
-              .filter((m) =>
-                m.name.toLowerCase().includes(query.trim().toLowerCase()),
-              )
-              .map((m) => (
-                <article key={m.id}>
-                  <Photo menu={m} />
-                  <div className="grow">
-                    <small>{m.category}</small>
-                    <h3>{m.name}</h3>
-                    <p>{rupiah(m.price)}</p>
-                    {tab === "Kelola Menu" && (
-                      <button
-                        aria-label={"Edit " + m.name}
-                        onClick={() => setEdit(m)}
-                      >
-                        <Pencil size={14} /> Edit
-                      </button>
-                    )}
-                  </div>
-                  <button
-                    role="switch"
-                    aria-label={"Stok " + m.name}
-                    aria-checked={m.is_available}
-                    disabled={busy}
-                    onClick={() => run(() => stock(m))}
-                  >
-                    <span />
-                    {m.is_available ? "Tersedia" : "Habis"}
-                  </button>
-                </article>
-              ))}
+            {matching.map((m) => (
+              <article key={m.id}>
+                <Photo menu={m} />
+                <div className="grow">
+                  <small>{m.category}</small>
+                  <h3>{m.name}</h3>
+                  <p>{rupiah(m.price)}</p>
+                  {tab === "Kelola Menu" && (
+                    <button
+                      aria-label={"Edit " + m.name}
+                      onClick={() => setEdit(m)}
+                    >
+                      <Pencil size={14} /> Edit
+                    </button>
+                  )}
+                </div>
+                <button
+                  role="switch"
+                  aria-label={"Stok " + m.name}
+                  aria-checked={m.is_available}
+                  disabled={busy}
+                  onClick={() => run(() => stock(m))}
+                >
+                  <span />
+                  {m.is_available ? "Tersedia" : "Habis"}
+                </button>
+              </article>
+            ))}
           </section>
         </>
       )}
