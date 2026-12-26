@@ -52,6 +52,13 @@ export async function POST(request: Request) {
     if (!read("storefront")) write("storefront", store);
     let result: unknown = true;
     switch (action) {
+      case "kitchenSound":
+        result = JSON.parse(read("kitchenSound") ?? "true");
+        break;
+      case "setKitchenSound":
+        if (typeof data !== "boolean") throw Error("Periksa pengaturan suara.");
+        write("kitchenSound", data);
+        break;
       case "storefront":
         result = store;
         break;

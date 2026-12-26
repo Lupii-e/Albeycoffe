@@ -187,6 +187,23 @@ export async function save(menu: Menu, file?: File) {
   );
 }
 
+export async function kitchenSound(): Promise<boolean> {
+  if (!db) return local("kitchenSound");
+  return unwrap(await db.from("store_settings").select("kitchen_sound").single())
+    .kitchen_sound;
+}
+
+export async function setKitchenSound(enabled: boolean) {
+  if (!db) return local("setKitchenSound", enabled);
+  unwrap(
+    await db.from("store_settings")
+      .update({ kitchen_sound: enabled })
+      .eq("id", true)
+      .select("kitchen_sound")
+      .single(),
+  );
+}
+
 export async function storefront(): Promise<Storefront> {
   if (!db) return local("storefront");
   const [cats, banners] = await Promise.all([

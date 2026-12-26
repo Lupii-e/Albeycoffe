@@ -7,7 +7,7 @@ import {
   Images,
   ClipboardList,
   Bell,
-  BellOff,
+  Settings,
   LogOut,
   Plus,
   Trash2,
@@ -34,6 +34,8 @@ import { Menu, Ticket, Storefront, categories, rupiah } from "./model";
 import { Board, Overview } from "./operations";
 import { StoreSettings } from "./store-settings";
 import {
+  kitchenSound,
+  setKitchenSound,
   storefront,
   db,
   demo,
@@ -77,8 +79,7 @@ export default function Staff({ admin }: { admin: boolean }) {
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [edit, setEdit] = useState<Menu>();
-  const sound = useRef<HTMLAudioElement | null>(null);
-  const [ring, setRing] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>();
   const refresh = useRef(() => {});
   useEffect(() => {
     if (!db) {
@@ -99,7 +100,6 @@ export default function Staff({ admin }: { admin: boolean }) {
     let alive = true,
       pending = false,
       loading = false;
-    let known: Set<string> | undefined;
     let fetchError = "";
     async function load() {
       if (loading) {
@@ -108,7 +108,7 @@ export default function Staff({ admin }: { admin: boolean }) {
       }
       loading = true;
       try {
-        const [data, next, settings] = await Promise.all([
+        const [data, next, settings, sound] = await Promise.all([
           menus(),
           !admin ||
           tab === "Dashboard" ||
@@ -117,6 +117,9 @@ export default function Staff({ admin }: { admin: boolean }) {
             ? orders()
             : Promise.resolve([]),
           admin ? storefront() : null,
+          !admin || tab === "Pengaturan Toko"
+            ? kitchenSound().catch(() => null)
+            : undefined,
         ]);
         if (!alive) return;
         if (fetchError) {
@@ -125,15 +128,12 @@ export default function Staff({ admin }: { admin: boolean }) {
         }
         setItems(data);
         if (settings) setStore(settings);
-        if (
-          !admin &&
-          known &&
-          next.some((t) => t.status === "new" && !known!.has(t.id))
-        ) {
-          sound.current?.play().catch(() => setRing(false));
-          navigator.vibrate?.(200);
+        if (sound === null) {
+          fetchError = "Gagal memuat pengaturan suara. Mencoba lagi…";
+          setError(fetchError);
+        } else if (sound !== undefined) {
+          setSoundEnabled(sound);
         }
-        known = new Set(next.map((t) => t.id));
         setTickets(next);
         if (alive) setLoaded(true);
       } catch (e) {
@@ -172,6 +172,11 @@ export default function Staff({ admin }: { admin: boolean }) {
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "orders" },
+        load,
+      )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "store_settings" },
         load,
       )
       .subscribe();
@@ -279,6 +284,7 @@ export default function Staff({ admin }: { admin: boolean }) {
         "Banner",
         "QR Meja",
         "Laporan Penjualan",
+        "Pengaturan Toko",
       ]
     : ["Antrean", "Stok Menu"];
   const primary = ["Dashboard", "Pesanan", "Kelola Menu", "Laporan Penjualan"];
@@ -292,6 +298,7 @@ export default function Staff({ admin }: { admin: boolean }) {
           Images,
           QrCode,
           ChartColumn,
+          Settings,
         ]
       : [Inbox, ToggleRight]
   ).map((Icon) => <Icon key={Icon.displayName} size={18} />);
@@ -317,28 +324,8 @@ export default function Staff({ admin }: { admin: boolean }) {
       <header>
         <h1>{admin ? tab : "Dapur"}</h1>
         <div className="row">
-          {!admin && (
-            <button
-              className="icon"
-              title={ring ? "Matikan suara" : "Aktifkan suara"}
-              aria-label="Tes suara"
-              aria-pressed={ring}
-              onClick={() =>
-                run(async () => {
-                  if (ring) {
-                    sound.current = null;
-                    setRing(false);
-                    return;
-                  }
-                  const alert = new Audio("/alert.wav");
-                  await alert.play();
-                  sound.current = alert;
-                  setRing(true);
-                })
-              }
-            >
-              {ring ? <Bell /> : <BellOff />}
-            </button>
+          {!admin && soundEnabled && (
+            <KitchenAlarm pending={tickets.some((t) => t.status === "new")} />
           )}
           {db ? (
             <button
@@ -470,6 +457,31 @@ export default function Staff({ admin }: { admin: boolean }) {
         ) : (
           <div className="skeleton" />
         )
+      ) : tab === "Pengaturan Toko" ? (
+        <section className="ops">
+          <div className="panel sound-setting">
+            <div>
+              <h2>Suara pesanan baru</h2>
+              <p>
+                Alarm di Dapur berulang sampai semua pesanan baru mulai diproses.
+              </p>
+            </div>
+            {!loaded || soundEnabled === undefined ? (
+              <p>Memuat…</p>
+            ) : (
+              <button
+                role="switch"
+                aria-label="Suara pesanan baru"
+                aria-checked={soundEnabled}
+                disabled={busy}
+                onClick={() => run(() => setKitchenSound(!soundEnabled))}
+              >
+                <span />
+                {soundEnabled ? "Aktif" : "Nonaktif"}
+              </button>
+            )}
+          </div>
+        </section>
       ) : tab === "QR Meja" ? (
         <Codes />
       ) : tab === "Antrean" || tab === "Pesanan" ? (
@@ -819,5 +831,56 @@ function Editor({
         Simpan Menu
       </button>
     </form>
+  );
+}
+
+
+function KitchenAlarm({ pending }: { pending: boolean }) {
+  const ref = useRef<HTMLAudioElement>(null);
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  function play(audio: HTMLAudioElement) {
+    audio.play().catch((error) => {
+      if (error.name === "AbortError") return;
+      setReady(false);
+      setFailed(error.name !== "NotAllowedError");
+    });
+  }
+
+  useEffect(() => {
+    const audio = ref.current!;
+    if (pending) {
+      play(audio);
+      navigator.vibrate?.(200);
+    }
+    return () => {
+      audio.pause();
+      audio.currentTime = 0;
+    };
+  }, [pending]);
+
+  return (
+    <>
+      <audio
+        ref={ref}
+        src="/alert.wav"
+        preload="auto"
+        loop={pending}
+        onPlaying={() => {
+          setReady(true);
+          setFailed(false);
+        }}
+      />
+      <button
+        className={ready ? "icon" : "enable-sound"}
+        aria-label={ready ? "Tes suara" : "Aktifkan suara"}
+        title={ready ? "Tes suara" : "Aktifkan suara di perangkat ini"}
+        onClick={() => play(ref.current!)}
+      >
+        <Bell size={18} />
+        {!ready && (failed ? "Coba lagi" : "Aktifkan suara")}
+      </button>
+    </>
   );
 }

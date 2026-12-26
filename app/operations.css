@@ -415,6 +415,29 @@ body:has(.admin, .kitchen) {
 }
 .kitchen header {
   margin-bottom: 0;
+  flex-wrap: wrap;
+}
+.enable-sound {
+  padding-inline: 12px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: white;
+  font-size: 12px;
+}
+.sound-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  max-width: 640px;
+  margin-top: 20px;
+}
+.ops .sound-setting h2 {
+  font-size: 16px;
+  margin-bottom: 5px;
+}
+.sound-setting [role="switch"][aria-checked="true"] span {
+  background: #16704d;
 }
 .kitchen nav {
   margin-top: 17px;
