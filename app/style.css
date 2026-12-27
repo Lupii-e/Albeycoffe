@@ -5,6 +5,7 @@
   --paper: #faf7f3;
   --cream: #fffefd;
   --latte: #f9f3eb;
+  --table-border: #dfc6ab;
   --chocolate: #492919;
   --mocha: #a45628;
   --caramel: #e6aa73;
@@ -206,7 +207,7 @@ body:has(.catalog, .customer-entry) {
   font-size: 12px;
   font-weight: 500;
   background: #ffffffa8;
-  border: 1px solid #dfc6ab;
+  border: 1px solid var(--table-border);
   border-radius: 12px;
 }
 .table-tag:before {
@@ -430,7 +431,7 @@ button.filter[aria-pressed="true"] {
 .product {
   --photo-gap: 5px;
   border-radius: 17px;
-  border: 1px solid #2820180d;
+  border: 1px solid color-mix(in srgb, var(--table-border) 60%, white);
   box-shadow: 0 2px 6px #3b291105;
   position: relative;
   padding: var(--photo-gap) var(--photo-gap) 10px;
@@ -871,9 +872,20 @@ body:has(.order-status) {
 .product-nav {
   position: absolute;
   inset: 16px 16px auto;
+  justify-content: center;
   pointer-events: none;
 }
+.product-nav span {
+  font-weight: 700;
+  padding: 6px 13px;
+  border-radius: 99px;
+  background: #ffffffde;
+  backdrop-filter: blur(8px);
+  font-size: 13px;
+}
 .product-nav button {
+  position: absolute;
+  left: 0;
   pointer-events: auto;
 }
 .large-photo {
@@ -882,23 +894,21 @@ body:has(.order-status) {
   animation: appear 0.65s var(--spring);
 }
 .product-page .summary {
+  display: flex;
+  flex-direction: column;
   background: white;
   border-radius: 22px;
   padding: 22px;
 }
 .product-title {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
 .product-title h1 {
   font-size: clamp(19px, 2vw, 23px);
   letter-spacing: -0.03em;
-}
-.product-title strong {
-  white-space: nowrap;
-  font-size: 16px;
 }
 .product-page .icon {
   width: 36px;
@@ -909,10 +919,17 @@ body:has(.order-status) {
   width: 17px;
   height: 17px;
 }
-.product-page .summary > small {
-  display: block;
-  margin-top: 5px;
+.product-title > div {
+  min-width: 0;
+}
+.product-title small {
+  color: var(--grey);
   font-size: 11px;
+}
+.product-page .unit-price {
+  display: block;
+  margin-top: 6px;
+  font-size: 14px;
 }
 .product-page .summary p {
   margin-top: 9px;
@@ -920,6 +937,7 @@ body:has(.order-status) {
   line-height: 1.5;
 }
 .product-page .counter {
+  flex: none;
   gap: 0;
   background: var(--fill);
 }
@@ -961,6 +979,57 @@ body:has(.order-status) {
 .product-page .variants small {
   font-size: 11px;
 }
+.related {
+  margin: 20px 0 0;
+  min-width: 0;
+}
+.product-page .related h2 {
+  font-size: 14px;
+  margin: 0 0 10px;
+}
+.related-list {
+  display: flex;
+  overflow-x: auto;
+  gap: 9px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.related-list button {
+  display: grid;
+  justify-items: start;
+  justify-content: stretch;
+  gap: 3px;
+  flex: 0 0 31%;
+  font-size: 11px;
+  text-align: left;
+  scroll-snap-align: start;
+}
+.related-list img,
+.related-list .placeholder {
+  width: 100%;
+  aspect-ratio: 1.3;
+  object-fit: cover;
+  border-radius: 12px;
+  margin-bottom: 3px;
+}
+.related-list span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.related-list strong {
+  font-size: 11px;
+  color: var(--grey);
+}
+.item-total {
+  display: grid;
+  gap: 1px;
+  font-size: 15px;
+}
+.item-total small {
+  font-size: 11px;
+}
 .product-page .product-action {
   display: flex;
   align-items: center;
@@ -975,10 +1044,6 @@ body:has(.order-status) {
   font-size: 13px;
   gap: 8px;
   flex: 1;
-}
-.product-page .cta span {
-  border-left: 1px solid #ffffff70;
-  padding-left: 8px;
 }
 .summary > small,
 .inventory small {
@@ -1962,13 +2027,16 @@ form label,
   .product-page .summary p {
     font-size: 12px;
   }
-  .product-title strong {
-    font-size: 15px;
+  .product-page .product-action .cta {
+    flex: 0 1 64%;
+    margin-left: auto;
   }
   .product-page .product-action {
     position: sticky;
     bottom: 0;
-    margin-top: 18px;
+    margin-top: auto;
+    z-index: 1;
+    box-shadow: 0 -12px white;
     padding: 12px 0 calc(14px + env(safe-area-inset-bottom));
     background: white;
   }
@@ -2185,17 +2253,6 @@ form label,
   flex: 0 0 100%;
   scroll-snap-align: center;
   scroll-snap-stop: always;
-}
-.gallery > button {
-  position: absolute;
-  top: 50%;
-  translate: 0 -50%;
-  left: 12px;
-  background: #fffffff2;
-}
-.gallery > button + button {
-  left: auto;
-  right: 12px;
 }
 .gallery .dots,
 .banner .dots {

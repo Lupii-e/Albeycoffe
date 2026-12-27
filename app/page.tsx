@@ -2,7 +2,7 @@
 import { useEffect, useState, useRef } from "react";
 import {
   Plus,
-  ShoppingBag,
+  ShoppingCart,
   ArrowRight,
   ScanQrCode,
   ReceiptText,
@@ -86,12 +86,13 @@ function CustomerPage() {
       sessionStorage.setItem(orderKey(table) + ":cart", JSON.stringify(cart));
   }, [cart, table]);
   function visit(m: Menu) {
-    scroll.current = window.scrollY;
-    history.pushState(
-      { fromCatalog: true },
-      "",
-      "/?meja=" + table + "&menu=" + m.id,
-    );
+    const url = "/?meja=" + table + "&menu=" + m.id;
+    if (detail) {
+      history.replaceState(history.state, "", url);
+    } else {
+      scroll.current = window.scrollY;
+      history.pushState({ fromCatalog: true }, "", url);
+    }
     setDetail(m.id);
     window.scrollTo(0, 0);
   }
@@ -378,6 +379,8 @@ function CustomerPage() {
           <ProductPage
             key={selected.id + JSON.stringify(selected.variants)}
             menu={selected}
+            list={list}
+            visit={visit}
             back={back}
             add={add}
             already={counts.get(detail) ?? 0}
@@ -441,7 +444,7 @@ function CustomerPage() {
         {!!count && !detail && !tracking && (
           <button className="cart" onClick={showCart}>
             <span className="cart-count" key={count}>
-              <ShoppingBag size={22} />
+              <ShoppingCart size={22} />
               <b>{count}</b>
             </span>
             <span aria-live="polite">
@@ -458,7 +461,7 @@ function CustomerPage() {
             <h2>Keranjang</h2>
             {cart.length === 0 ? (
               <div className="empty">
-                <ShoppingBag />
+                <ShoppingCart />
                 <h3>Keranjang masih kosong</h3>
                 <button className="cta" onClick={() => setOpen(false)}>
                   Lihat menu

@@ -6,7 +6,7 @@ import {
   ChevronRight,
   Minus,
   Plus,
-  ShoppingBag,
+  ShoppingCart,
   SlidersHorizontal,
 } from "lucide-react";
 import { Storefront, lineFor, Line, Menu, rupiah } from "./model";
@@ -163,7 +163,22 @@ export function ProductPage({
   back,
   add,
   already,
-}: { menu: Menu; back: () => void; already: number } & Actions) {
+  list,
+  visit,
+}: {
+  menu: Menu;
+  back: () => void;
+  already: number;
+  list: Menu[];
+  visit: OpenProduct;
+} & Actions) {
+  const suggestions = list
+    .filter((m) => m.id !== menu.id && m.is_available)
+    .sort(
+      (a, b) =>
+        Number(b.category === menu.category) - Number(a.category === menu.category),
+    )
+    .slice(0, 6);
   return (
     <main className="product-page">
       <section>
@@ -173,9 +188,25 @@ export function ProductPage({
             <button className="icon" onClick={back} aria-label="Kembali ke menu">
               <ArrowLeft />
             </button>
+            <span>Detail Menu</span>
           </div>
         </div>
-        <ProductOptions menu={menu} already={already} add={add} />
+        <ProductOptions menu={menu} already={already} add={add}>
+          {suggestions.length > 0 && (
+            <div className="related">
+              <h2>Rekomendasi untukmu</h2>
+              <div className="related-list">
+                {suggestions.map((item) => (
+                  <button key={item.id} onClick={() => visit(item)}>
+                    <Photo menu={item} />
+                    <span>{item.name}</span>
+                    <strong>{rupiah(item.price)}</strong>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </ProductOptions>
       </section>
     </main>
   );
@@ -206,14 +237,6 @@ function ProductGallery({ menu }: { menu: Menu }) {
           <img key={i} src={url} alt={menu.name + ", foto " + (i + 1)} />
         ))}
       </div>
-      <button className="icon" aria-label="Foto sebelumnya"
-        onClick={() => show((active + photos.length - 1) % photos.length)}>
-        <ChevronLeft size={18} />
-      </button>
-      <button className="icon" aria-label="Foto berikutnya"
-        onClick={() => show((active + 1) % photos.length)}>
-        <ChevronRight size={18} />
-      </button>
       <div className="dots">
         {photos.map((_, i) => (
           <button key={i} aria-label={"Foto " + (i + 1)}
@@ -229,11 +252,13 @@ function ProductOptions({
   already,
   add,
   compact = false,
+  children,
 }: {
   menu: Menu;
   already: number;
   add: Actions["add"];
   compact?: boolean;
+  children?: React.ReactNode;
 }) {
   const [choice, setChoice] = useState(
     menu.variants?.map((g) => g.options[0].label) ?? [],
@@ -254,10 +279,15 @@ function ProductOptions({
       ) : (
         <>
           <div className="product-title">
-            <h1>{menu.name}</h1>
-            <strong>{rupiah(line?.unit_price ?? menu.price)}</strong>
+            <div>
+              <small>{menu.category}</small>
+              <h1>{menu.name}</h1>
+            </div>
+            <Counter value={qty} onChange={setQty} />
           </div>
-          <small>{menu.category}</small>
+          <strong className="unit-price">
+            {rupiah(line?.unit_price ?? menu.price)}
+          </strong>
           {menu.description && <p>{menu.description}</p>}
         </>
       )}
@@ -291,23 +321,30 @@ function ProductOptions({
           </div>
         </fieldset>
       ))}
+      {children}
       <div className="product-action">
-        {!compact && <Counter value={qty} onChange={setQty} />}
+        {!compact && (
+          <div className="item-total">
+            <small>{qty} item</small>
+            <strong aria-live="polite">
+              {rupiah((line?.unit_price ?? menu.price) * qty)}
+            </strong>
+          </div>
+        )}
         <button
           disabled={!line || !valid}
           className="cta"
           onClick={() => line && add(line)}
         >
-          {compact && <ShoppingBag size={19} />}
+          <ShoppingCart size={18} />
           {!line ? (
             "Habis"
           ) : !valid ? (
             "Maksimal 99 per menu"
+          ) : compact ? (
+            "Tambah · " + rupiah(line.unit_price * qty)
           ) : (
-            <>
-              Tambah{compact ? " · " : " "}
-              <span>{rupiah(line.unit_price * qty)}</span>
-            </>
+            "Tambah ke keranjang"
           )}
         </button>
       </div>
