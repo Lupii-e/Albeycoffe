@@ -1003,7 +1003,7 @@ function OrderAlarm({ pending }: { pending: boolean }) {
     <>
       <audio
         ref={ref}
-        src="/cafe-bell.wav"
+        src="/notification.mp3"
         preload="auto"
         loop={pending}
         onPlaying={() => {
