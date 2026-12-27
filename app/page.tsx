@@ -16,6 +16,7 @@ import { db, demo, storefront, menus, send, track } from "./data";
 
 import { Promo, MenuGrid, Counter, ProductPage } from "./catalog";
 import { Logo, Photo, Sheet } from "./common";
+import { OrderStatus, type TrackedOrder } from "./order-status";
 
 function orderKey(table: string) {
   return demo
@@ -50,6 +51,7 @@ function CustomerPage() {
   const [list, setList] = useState<Menu[]>([]);
   const [cart, setCart] = useState<Line[]>([]),
     [open, setOpen] = useState(false);
+  const [tracking, setTracking] = useState<string | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [onlySaved, setOnlySaved] = useState(false);
@@ -58,9 +60,12 @@ function CustomerPage() {
   const scroll = useRef(0);
   useEffect(() => {
     function route() {
-      const id = new URLSearchParams(location.search).get("menu");
-      setDetail(id);
-      requestAnimationFrame(() => window.scrollTo(0, id ? 0 : scroll.current));
+      const params = new URLSearchParams(location.search);
+      const order = params.get("pesanan");
+      const id = params.get("menu");
+      setTracking(order);
+      setDetail(order ? null : id);
+      requestAnimationFrame(() => window.scrollTo(0, id || order ? 0 : scroll.current));
     }
     route();
     setFavorites(JSON.parse(localStorage.getItem("albey-favorites") || "[]"));
@@ -101,28 +106,61 @@ function CustomerPage() {
     setDetail(m.id);
     window.scrollTo(0, 0);
   }
+  function showStatus(id: string) {
+    scroll.current = window.scrollY;
+    history.pushState(
+      { fromCatalog: true },
+      "",
+      "/?meja=" + table + "&pesanan=" + encodeURIComponent(id),
+    );
+    setTracking(id);
+    window.scrollTo(0, 0);
+  }
   function back() {
     if (history.state?.fromCatalog) {
       history.back();
       return;
     }
     history.replaceState(null, "", "/?meja=" + table);
+    setTracking(null);
     setDetail(null);
     window.scrollTo(0, scroll.current);
   }
   const [note, setNote] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
-  const [active, setActive] = useState<
-    { id: string; name: string; status: Ticket["status"] }[]
-  >([]);
-  const [connected, setConnected] = useState(false);
+  const [active, setActive] = useState<TrackedOrder[]>([]);
+  const [tracked, setTracked] = useState(false);
+  const [trackingError, setTrackingError] = useState(false);
+  const [savedOrders, setSavedOrders] = useState<Omit<TrackedOrder, "status">[]>([]);
+  function remember(orders: typeof savedOrders) {
+    setSavedOrders(orders);
+    try {
+      localStorage.setItem(orderKey(table!), JSON.stringify(orders));
+    } catch {
+      setError("Status pesanan hanya tersedia selama halaman ini terbuka.");
+    }
+  }
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const raw = new URLSearchParams(location.search).get("meja") || "";
     const seat = /^0?[1-9]$|^[1-9]\d$/.test(raw) ? raw.padStart(2, "0") : "";
     setTable(seat);
     if (!seat) return;
+    const key = orderKey(seat);
+    function restore() {
+      try {
+        const orders = JSON.parse(localStorage.getItem(key) || "[]");
+        if (Array.isArray(orders)) setSavedOrders(orders);
+      } catch {
+        setTrackingError(true);
+      }
+    }
+    function syncOrders(event: StorageEvent) {
+      if (event.key === key) restore();
+    }
+    restore();
+    window.addEventListener("storage", syncOrders);
     let alive = true,
       pending = false,
       loading = false;
@@ -138,22 +176,13 @@ function CustomerPage() {
         setList(data);
         setStore(settings);
         setReady(true);
-        const saved: { id: string; name: string }[] = JSON.parse(
-          localStorage.getItem(orderKey(seat)) || "[]",
-        );
-        const states = await track(saved.map((o) => o.id));
-        if (!alive) return;
         setError((previous) =>
           previous === "Koneksi terputus." ? "" : previous,
         );
-        setActive(
-          saved.flatMap((o) => {
-            const status = states.find((t) => t.id === o.id)?.status;
-            return status ? [{ ...o, status }] : [];
-          }),
-        );
       } catch (e) {
-        if (alive) setError(demo ? "Koneksi terputus." : (e as Error).message);
+        if (alive) {
+          setError(demo ? "Koneksi terputus." : (e as Error).message);
+        }
       } finally {
         loading = false;
         if (pending && alive) {
@@ -181,38 +210,88 @@ function CustomerPage() {
         { event: "*", schema: "public", table: "menus" },
         load,
       )
-      .on(
-        "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "orders" },
-        load,
-      )
       .subscribe();
     return () => {
       alive = false;
+      window.removeEventListener("storage", syncOrders);
       clearInterval(timer);
       if (db && channel) db.removeChannel(channel);
     };
-  }, [connected]);
+  }, []);
+
+  useEffect(() => {
+    if (!table) return;
+    if (!savedOrders.length) {
+      setActive([]);
+      setTracked(true);
+      return;
+    }
+    let alive = true;
+    let loading = false;
+    let pending = false;
+    async function syncStatus() {
+      if (loading) {
+        pending = true;
+        return;
+      }
+      loading = true;
+      try {
+        const states = await track(savedOrders.map((o) => o.id));
+        if (!alive) return;
+        setActive(
+          savedOrders.flatMap((order) => {
+            const status = states.find((t) => t.id === order.id)?.status;
+            return status ? [{ ...order, status }] : [];
+          }),
+        );
+        setTracked(true);
+        setTrackingError(false);
+      } catch {
+        if (alive) setTrackingError(true);
+      } finally {
+        loading = false;
+        if (pending && alive) {
+          pending = false;
+          void syncStatus();
+        }
+      }
+    }
+    void syncStatus();
+    const timer = setInterval(syncStatus, demo ? 1200 : 12000);
+    const channel = db
+      ?.channel("customer-orders")
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "orders" },
+        syncStatus,
+      )
+      .subscribe((state) => {
+        if (state === "SUBSCRIBED") void syncStatus();
+      });
+    function resume() {
+      if (!document.hidden) void syncStatus();
+    }
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      alive = false;
+      document.removeEventListener("visibilitychange", resume);
+      clearInterval(timer);
+      if (channel) db?.removeChannel(channel);
+    };
+  }, [savedOrders, table]);
   const finished = active
-    .filter((o) => o.status === "done")
+    .filter((o) => o.status === "done" && o.id !== tracking)
     .map((o) => o.id)
     .join(",");
   useEffect(() => {
     if (!finished) return;
     const timer = setTimeout(() => {
-      const key = orderKey(table!);
-      localStorage.setItem(
-        key,
-        JSON.stringify(
-          JSON.parse(localStorage.getItem(key) || "[]").filter(
-            (o: Ticket) => !finished.split(",").includes(o.id),
-          ),
-        ),
-      );
-      setActive((prev) => prev.filter((o) => o.status !== "done"));
+      const ids = new Set(finished.split(","));
+      remember(savedOrders.filter((o) => !ids.has(o.id)));
+      setActive((prev) => prev.filter((o) => !ids.has(o.id)));
     }, 6500);
     return () => clearTimeout(timer);
-  }, [finished, table]);
+  }, [finished, table, savedOrders]);
   function add(line: Line) {
     const index = cart.findIndex(
       (l) =>
@@ -242,26 +321,13 @@ function CustomerPage() {
     setError("");
     try {
       const id = await send(table!, note, cart);
-      const key = orderKey(table!);
-      const order = { id, name: cart[0].menu_name };
-      setConnected(true);
+      const order = { id, name: cart[0].menu_name, items: cart };
+      setActive((prev) => [...prev, { ...order, status: "new" }]);
       setCart([]);
       setOpen(false);
       setNote("");
-      window.scrollTo({
-        top: 0,
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "instant"
-          : "smooth",
-      });
-      setActive((prev) => [...prev, { ...order, status: "new" }]);
-      localStorage.setItem(
-        key,
-        JSON.stringify([
-          ...JSON.parse(localStorage.getItem(key) || "[]"),
-          order,
-        ]),
-      );
+      remember([...savedOrders, order]);
+      showStatus(id);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -292,6 +358,7 @@ function CustomerPage() {
         </section>
       </main>
     );
+  const currentOrder = active.find((order) => order.id === tracking);
   const total = cart.reduce((sum, l) => sum + l.qty * l.unit_price, 0);
   const count = cart.reduce((sum, l) => sum + l.qty, 0);
   const counts = new Map<string, number>();
@@ -308,6 +375,16 @@ function CustomerPage() {
   }
   return (
     <>
+      {tracking && (
+        <OrderStatus
+          table={table}
+          order={currentOrder}
+          loaded={tracked}
+          offline={trackingError}
+          back={back}
+          menus={list}
+        />
+      )}
       {detail &&
         (selected ? (
           <ProductPage
@@ -329,7 +406,7 @@ function CustomerPage() {
             </button>
           </main>
         ))}
-      <main className="catalog" hidden={!!detail}>
+      <main className="catalog" hidden={!!detail || !!tracking}>
         <header>
           <h1>
             <Logo />
@@ -348,16 +425,20 @@ function CustomerPage() {
             </button>
           </div>
         </header>
+        {trackingError && active.length > 0 && (
+          <p role="alert">Status pesanan sedang disambungkan kembali…</p>
+        )}
         {active.map((o) => (
-          <div
+          <button
             className={"progress " + o.status}
-            key={o.id + o.status}
-            role="status"
+            key={o.id}
+            onClick={() => showStatus(o.id)}
           >
             {o.status === "done" ? <Check size={18} /> : <i />}
             <b>{statusText[o.status]}</b>
             <span>{o.name}</span>
-          </div>
+            <ArrowRight size={15} />
+          </button>
         ))}
         {!onlySaved &&
           (ready ? (
@@ -365,7 +446,7 @@ function CustomerPage() {
               store={store}
               list={list}
               visit={visit}
-              paused={!!detail || open}
+              paused={!!detail || !!tracking || open}
             />
           ) : (
             <div className="banner skeleton" />
@@ -381,7 +462,7 @@ function CustomerPage() {
           onlySaved={onlySaved}
           ready={ready}
         />
-        {!!count && !detail && (
+        {!!count && !detail && !tracking && (
           <button className="cart" onClick={showCart}>
             <span className="cart-count" key={count}>
               <ShoppingBag size={22} />
