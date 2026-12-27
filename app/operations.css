@@ -1,13 +1,5 @@
-.admin,
-.kitchen {
-  --line: #e9e6e2;
-  --ink: #181817;
-  --muted: #756f6b;
-  --accent: #ff7858;
-  --bg: #f6f5f2;
-}
 body:has(.admin, .kitchen) {
-  background: #f6f5f2;
+  background: var(--fill);
 }
 .admin header,
 .kitchen header {
@@ -31,15 +23,15 @@ body:has(.admin, .kitchen) {
   border-radius: 14px;
 }
 .admin nav button[aria-pressed="true"] {
-  background: #171717;
+  background: var(--ink);
   color: white;
 }
 .admin nav a {
-  background: #ffebe4;
+  background: var(--soft);
   border-radius: 14px;
   padding-block: 14px;
   border: none;
-  color: #91361c;
+  color: var(--hot);
 }
 .admin .brand img {
   width: 158px;
@@ -60,14 +52,14 @@ body:has(.admin, .kitchen) {
 }
 .ops p {
   font-size: 13px;
-  color: var(--muted);
+  color: var(--grey);
   line-height: 1.55;
 }
 .ops .opdate {
   justify-content: start;
   margin: 8px 0;
   font-weight: 600;
-  color: #393733;
+  color: #4f3c30;
 }
 .ranges,
 .dates {
@@ -142,7 +134,7 @@ body:has(.admin, .kitchen) {
   padding: 20px;
 }
 .metrics > div:first-child {
-  background: #1c1a19;
+  background: var(--ink);
   color: white;
 }
 .metrics span {
@@ -152,8 +144,11 @@ body:has(.admin, .kitchen) {
   font-size: 13px;
   font-weight: 500;
 }
+.metrics > div:first-child svg {
+  color: var(--caramel);
+}
 .metrics svg {
-  color: #e55d37;
+  color: var(--mocha);
 }
 .metrics b {
   display: block;
@@ -165,8 +160,8 @@ body:has(.admin, .kitchen) {
 }
 .live-link {
   display: flex;
-  background: #fff4ed;
-  border: 1px solid #f1d9ca;
+  background: var(--soft);
+  border: 1px solid #e8d1b9;
   justify-content: start;
   width: 100%;
   text-align: left;
@@ -175,7 +170,7 @@ body:has(.admin, .kitchen) {
 .live-link small {
   display: block;
   margin-top: 4px;
-  color: #5e3930;
+  color: #64422d;
   font-weight: 500;
 }
 .live-link svg:last-child {
@@ -202,13 +197,13 @@ body:has(.admin, .kitchen) {
   font-size: 13px;
 }
 .plot > div > div {
-  background: #f6f3f1;
+  background: var(--fill);
   border-radius: 5px;
 }
 .plot i {
   display: block;
   height: 15px;
-  background: #ff7858;
+  background: var(--mocha);
   border-radius: 5px;
   min-width: 2px;
 }
@@ -229,7 +224,7 @@ body:has(.admin, .kitchen) {
   white-space: nowrap;
 }
 .best span {
-  color: #79746f;
+  color: var(--grey);
   margin-left: auto;
 }
 .history summary {
@@ -251,7 +246,7 @@ body:has(.admin, .kitchen) {
 }
 .lane {
   border-radius: 19px;
-  background: #eae9e6;
+  background: #ebe4dc;
   padding: 8px;
   min-height: 245px;
   min-width: 0;
@@ -267,8 +262,8 @@ body:has(.admin, .kitchen) {
   background: #e0e8ff;
 }
 .lane.cooking h2 {
-  background: #ffe8bb;
-  color: #863f09;
+  background: var(--soft);
+  color: var(--hot);
 }
 .lane.done h2 {
   background: #d7f3df;
@@ -313,7 +308,7 @@ body:has(.admin, .kitchen) {
   justify-content: space-between;
   flex-wrap: wrap;
   margin: 4px 0 8px;
-  color: var(--muted);
+  color: var(--grey);
   font-size: 11px;
 }
 .ops .ticket-item {
@@ -379,8 +374,8 @@ body:has(.admin, .kitchen) {
   flex-grow: 2;
 }
 .cooking .ticket-actions .cta {
-  background: var(--accent);
-  color: var(--ink);
+  background: var(--mocha);
+  color: white;
 }
 .order-detail {
   overflow-wrap: anywhere;
@@ -486,13 +481,13 @@ body:has(.admin, .kitchen) {
   height: 40px;
   min-height: 40px;
   width: 40px;
-  background: #f6f5f3;
+  background: var(--fill);
   box-shadow: none;
 }
 .ops .sheet input:not([type="checkbox"]),
 .ops .sheet select {
   display: block;
-  background: #f6f5f3;
+  background: var(--fill);
   padding: 13px 15px;
   width: 100%;
   margin: 7px 0 17px;
@@ -506,7 +501,7 @@ body:has(.admin, .kitchen) {
   position: relative;
   padding: 14px;
   min-height: 95px;
-  background: #f6f5f3;
+  background: var(--fill);
   border-radius: 15px;
 }
 .ops .upload input[type="file"] {
@@ -726,7 +721,7 @@ body:has(.admin, .kitchen) {
   aspect-ratio: auto;
 }
 .ops .sheet form input[type="checkbox"] {
-  accent-color: #ff7552;
+  accent-color: var(--mocha);
 }
 .settings-grid article h3 {
   overflow-wrap: anywhere;
@@ -826,7 +821,7 @@ body:has(.admin, .kitchen) {
   }
   .admin nav [aria-pressed="true"] {
     color: var(--ink);
-    background: var(--coral);
+    background: var(--caramel);
   }
   .admin nav [aria-pressed="true"] svg {
     color: var(--ink);
@@ -862,11 +857,11 @@ body:has(.admin, .kitchen) {
   border-radius: 12px;
   padding: 2px 8px;
   font-size: 12px;
-  background: #eae8e4;
+  background: var(--line);
 }
 .catalog-tabs button[aria-pressed="true"] {
   color: var(--ink);
-  border-color: var(--coral);
+  border-color: var(--mocha);
 }
 .catalog-tabs button[aria-pressed="true"] span {
   background: var(--ink);
@@ -1009,7 +1004,7 @@ body:has(.admin, .kitchen) {
   cursor: pointer;
 }
 .photo-slot label:focus-within {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--mocha);
 }
 .admin .photo-slot button {
   position: absolute;
@@ -1025,7 +1020,7 @@ body:has(.admin, .kitchen) {
   bottom: 5px;
   left: 5px;
   color: white;
-  background: #161616d9;
+  background: #2d1b14df;
   padding: 3px 7px;
   border-radius: 5px;
   font-size: 10px;
@@ -1077,7 +1072,7 @@ body:has(.admin, .kitchen) {
     gap: 4px;
   }
   .admin nav a {
-    background: #fff3ee;
+    background: var(--soft);
     padding-block: 11px;
   }
   .admin .brand img {
