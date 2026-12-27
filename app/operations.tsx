@@ -117,13 +117,13 @@ export function Board({
   const selected = current.find((order) => order.id === detailId);
   return (
     <section className={kitchen ? "ops kitchen-board" : "ops"}>
-      <div className="ranges">
+      <div className="ranges order-filters">
         {!kitchen && (
           <button
             aria-pressed={filter === "all"}
             onClick={() => setFilter("all")}
           >
-            Semua ({current.length})
+            Semua <span>{current.length}</span>
           </button>
         )}
         {buckets.map((b) => (
@@ -132,13 +132,7 @@ export function Board({
             aria-pressed={filter === b.status}
             onClick={() => setFilter(b.status)}
           >
-            {kitchen ? (
-              <>
-                {b.title} <span>{b.rows.length}</span>
-              </>
-            ) : (
-              b.title + " (" + b.rows.length + ")"
-            )}
+            {b.title} <span>{b.rows.length}</span>
           </button>
         ))}
       </div>

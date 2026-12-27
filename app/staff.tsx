@@ -61,6 +61,7 @@ function editorLabel(m: Menu) {
   return m.id ? "Edit Menu" : "Tambah Menu";
 }
 export default function Staff({ admin }: { admin: boolean }) {
+  const [category, setCategory] = useState("");
   const [showCategories, setShowCategories] = useState(false);
   const [copied, setCopied] = useState("");
   useEffect(() => {
@@ -324,13 +325,21 @@ export default function Staff({ admin }: { admin: boolean }) {
       : [Inbox, ToggleRight]
   ).map((Icon) => <Icon key={Icon.displayName} size={18} />);
   const managing = tab === "Kelola Menu";
+  const counts = new Map<string, number>();
+  for (const { category } of items) {
+    counts.set(category, (counts.get(category) ?? 0) + 1);
+  }
+  const filters: [string, number][] = [["", items.length], ...counts];
+  const activeCategory = counts.has(category) ? category : "";
   const terms = query.toLowerCase().trim().split(/\s+/);
   const matching = items.filter((m) => {
+    if (activeCategory && m.category !== activeCategory) return false;
     const haystack = (m.name + " " + m.category).toLowerCase();
     return terms.every((term) => haystack.includes(term));
   });
   function go(title: string) {
     setShowCategories(false);
+    setCategory("");
     setQuery("");
     setError("");
     if (title !== tab) setLoaded(false);
@@ -468,7 +477,11 @@ export default function Staff({ admin }: { admin: boolean }) {
           </button>
           <button
             aria-pressed={showCategories}
-            onClick={() => setShowCategories(true)}
+            onClick={() => {
+              setCategory("");
+              setQuery("");
+              setShowCategories(true);
+            }}
           >
             Kategori <span>{names.length}</span>
           </button>
@@ -570,18 +583,38 @@ export default function Staff({ admin }: { admin: boolean }) {
             <SearchBar
               value={query}
               change={setQuery}
-              label="Cari menu atau kategori"
+              label="Cari menu"
             />
-            {tab === "Kelola Menu" && (
+            {managing && (
               <button
                 className="cta"
                 disabled={!names.length}
-                onClick={() => setEdit({ ...empty, category: names[0] })}
+                onClick={() =>
+                  setEdit({ ...empty, category: activeCategory || names[0] })
+                }
               >
-                <Plus size={18} /> Tambah Menu
+                <Plus size={16} /> Tambah Menu
               </button>
             )}
           </div>
+          {loaded && items.length > 0 && (
+            <div
+              className="menu-categories"
+              role="group"
+              aria-label="Filter kategori menu"
+            >
+              {filters.map(([name, count]) => (
+                <button
+                  key={name}
+                  aria-label={name || "Semua"}
+                  aria-pressed={activeCategory === name}
+                  onClick={() => setCategory(name)}
+                >
+                  {name || "Semua"} <span>{count}</span>
+                </button>
+              ))}
+            </div>
+          )}
           <section key={tab} className="inventory">
             {!loaded ? (
               <div className="skeleton" />
@@ -592,6 +625,16 @@ export default function Staff({ admin }: { admin: boolean }) {
                   <h3>
                     {items.length ? "Menu tidak ditemukan" : "Belum ada menu"}
                   </h3>
+                  {(query || activeCategory) && (
+                    <button
+                      onClick={() => {
+                        setQuery("");
+                        setCategory("");
+                      }}
+                    >
+                      Atur ulang filter
+                    </button>
+                  )}
                 </div>
               )
             )}
