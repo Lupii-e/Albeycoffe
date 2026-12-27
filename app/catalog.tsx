@@ -342,7 +342,7 @@ function ProductOptions({
           className="cta"
           onClick={() => line && add(line)}
         >
-          <ShoppingCart size={18} />
+          {compact && <ShoppingCart size={18} />}
           {!line ? (
             "Habis"
           ) : !valid ? (
@@ -350,7 +350,7 @@ function ProductOptions({
           ) : compact ? (
             "Tambah · " + rupiah(line.unit_price * qty)
           ) : (
-            "Tambah ke keranjang"
+            "+ Keranjang"
           )}
         </button>
       </div>

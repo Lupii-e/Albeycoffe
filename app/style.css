@@ -456,7 +456,6 @@ button.filter[aria-pressed="true"] {
   background: var(--fill);
 }
 .thumb img,
-.large-photo img,
 .placeholder {
   width: 100%;
   height: 100%;
@@ -876,6 +875,11 @@ body:has(.order-status) {
   border-radius: 22px;
   animation: appear 0.65s var(--spring);
 }
+.large-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
 .product-page .summary {
   display: flex;
   flex-direction: column;
@@ -1012,6 +1016,7 @@ body:has(.order-status) {
 }
 .item-total small {
   font-size: 11px;
+  color: var(--soft);
 }
 .product-page .product-action {
   position: sticky;
@@ -1022,12 +1027,13 @@ body:has(.order-status) {
   gap: 12px;
   margin-top: 16px;
   padding: 9px 9px 9px 16px;
-  border-radius: 99px;
+  border-radius: 18px;
   background: linear-gradient(115deg, var(--chocolate), var(--ink) 72%);
   color: white;
   box-shadow: 0 6px 18px #2d1b1433, 0 2px 5px #2d1b1414;
 }
 .product-page .product-action .cta {
+  border-radius: 12px;
   background: var(--caramel);
   color: var(--ink);
   min-height: 46px;
@@ -2021,9 +2027,7 @@ form label {
   }
   .product-page .large-photo {
     width: 100%;
-    height: clamp(200px, 42svh, 100vw - 16px);
     border-radius: 18px;
-    aspect-ratio: auto;
   }
   .product-page .summary {
     flex: 1;
