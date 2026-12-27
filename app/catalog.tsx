@@ -4,7 +4,6 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  Heart,
   Minus,
   Plus,
   ShoppingBag,
@@ -156,37 +155,13 @@ export function Counter({
     </div>
   );
 }
-export function Favorite({
-  menu,
-  saved,
-  toggle,
-}: {
-  menu: Menu;
-  saved: boolean;
-  toggle: OpenProduct;
-}) {
-  return (
-    <button
-      aria-label={"Favorit " + menu.name}
-      aria-pressed={saved}
-      className="icon favorite"
-      onClick={() => toggle(menu)}
-    >
-      <Heart size={19} fill={saved ? "currentColor" : "none"} />
-    </button>
-  );
-}
 type Actions = {
   add: (line: Line) => void;
-  toggle: OpenProduct;
-  favorites: string[];
 };
 export function ProductPage({
   menu,
   back,
   add,
-  toggle,
-  favorites,
   already,
 }: { menu: Menu; back: () => void; already: number } & Actions) {
   return (
@@ -198,11 +173,6 @@ export function ProductPage({
             <button className="icon" onClick={back} aria-label="Kembali ke menu">
               <ArrowLeft />
             </button>
-            <Favorite
-              menu={menu}
-              saved={favorites.includes(menu.id)}
-              toggle={toggle}
-            />
           </div>
         </div>
         <ProductOptions menu={menu} already={already} add={add} />
@@ -387,16 +357,12 @@ export function MenuGrid({
   list,
   visit,
   add,
-  toggle,
-  favorites,
-  onlySaved,
   counts,
   last,
   ready,
 }: {
   list: Menu[];
   visit: OpenProduct;
-  onlySaved: boolean;
   counts: Map<string, number>;
   last: string;
   store: Storefront;
@@ -420,7 +386,6 @@ export function MenuGrid({
   const filtered = list.filter(
     (m) =>
       (cat === "Semua" || m.category === cat) &&
-      (!onlySaved || favorites.includes(m.id)) &&
       (!available || m.is_available) &&
       m.name.toLowerCase().includes(query.trim().toLowerCase()),
   );
@@ -461,13 +426,7 @@ export function MenuGrid({
       </div>
       <div className="row menu-heading">
         <h2>
-          {onlySaved
-            ? "Favorit saya"
-            : query
-              ? "Hasil pencarian"
-              : cat === "Semua"
-                ? "Semua Menu"
-                : cat}
+          {query ? "Hasil pencarian" : cat === "Semua" ? "Semua Menu" : cat}
         </h2>
         <p>{ready && filtered.length + " menu"}</p>
       </div>
@@ -478,7 +437,7 @@ export function MenuGrid({
           ))}
         </div>
       ) : (
-        <div className="products" key={cat + sort + onlySaved}>
+        <div className="products" key={cat + sort}>
           {filtered.map((m, i) => {
             const qty = counts.get(m.id) ?? 0;
             return (
@@ -499,11 +458,6 @@ export function MenuGrid({
                   <span className="product-name">{m.name}</span>
                   <span className="description">{m.description}</span>
                 </button>
-                <Favorite
-                  menu={m}
-                  saved={favorites.includes(m.id)}
-                  toggle={toggle}
-                />
                 <div className="row">
                   <strong>{rupiah(m.price)}</strong>
                   <button
@@ -531,27 +485,17 @@ export function MenuGrid({
       )}
       {ready && !filtered.length && (
         <div className="empty">
-          {onlySaved && !favorites.length ? (
-            <>
-              <Heart />
-              <h3>Belum ada favorit</h3>
-              <p>Ketuk hati pada menu yang kamu suka.</p>
-            </>
-          ) : (
-            <>
-              <h3>Menu tidak ditemukan</h3>
-              <button
-                onClick={() => {
-                  setCat("Semua");
-                  setQuery("");
-                  setSort(0);
-                  setAvailable(false);
-                }}
-              >
-                Atur ulang pencarian
-              </button>
-            </>
-          )}
+          <h3>Menu tidak ditemukan</h3>
+          <button
+            onClick={() => {
+              setCat("Semua");
+              setQuery("");
+              setSort(0);
+              setAvailable(false);
+            }}
+          >
+            Atur ulang pencarian
+          </button>
         </div>
       )}
       {variantMenu && (

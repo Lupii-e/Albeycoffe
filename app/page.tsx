@@ -2,7 +2,6 @@
 import { useEffect, useState, useRef } from "react";
 import {
   Plus,
-  Heart,
   ShoppingBag,
   ArrowRight,
   ScanQrCode,
@@ -53,8 +52,6 @@ function CustomerPage() {
     [open, setOpen] = useState(false);
   const [tracking, setTracking] = useState<string | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
-  const [favorites, setFavorites] = useState<string[]>([]);
-  const [onlySaved, setOnlySaved] = useState(false);
   const [last, setLast] = useState("");
   const timerRef = useRef<number>(0);
   const scroll = useRef(0);
@@ -68,7 +65,6 @@ function CustomerPage() {
       requestAnimationFrame(() => window.scrollTo(0, id || order ? 0 : scroll.current));
     }
     route();
-    setFavorites(JSON.parse(localStorage.getItem("albey-favorites") || "[]"));
     const seat = new URLSearchParams(location.search).get("meja");
     if (seat)
       setCart(
@@ -89,13 +85,6 @@ function CustomerPage() {
     if (table)
       sessionStorage.setItem(orderKey(table) + ":cart", JSON.stringify(cart));
   }, [cart, table]);
-  function toggle(m: Menu) {
-    const ids = favorites.includes(m.id)
-      ? favorites.filter((id) => id !== m.id)
-      : [...favorites, m.id];
-    setFavorites(ids);
-    localStorage.setItem("albey-favorites", JSON.stringify(ids));
-  }
   function visit(m: Menu) {
     scroll.current = window.scrollY;
     history.pushState(
@@ -368,7 +357,6 @@ function CustomerPage() {
   const sold = cart.some(
     (l) => !list.find((m) => m.id === l.menu_id)?.is_available,
   );
-  const actions = { add, favorites, toggle };
   function showCart() {
     setError("");
     setOpen(true);
@@ -391,7 +379,7 @@ function CustomerPage() {
             key={selected.id + JSON.stringify(selected.variants)}
             menu={selected}
             back={back}
-            {...actions}
+            add={add}
             already={counts.get(detail) ?? 0}
           />
         ) : (
@@ -411,19 +399,9 @@ function CustomerPage() {
           <h1>
             <Logo />
           </h1>
-          <div className="head-actions">
-            <span className="table-tag">
-              Meja <b>{table}</b>
-            </span>
-            <button
-              className="icon"
-              aria-pressed={onlySaved}
-              aria-label="Favorit saya"
-              onClick={() => setOnlySaved(!onlySaved)}
-            >
-              <Heart size={21} fill={onlySaved ? "currentColor" : "none"} />
-            </button>
-          </div>
+          <span className="table-tag">
+            Meja <b>{table}</b>
+          </span>
         </header>
         {trackingError && active.length > 0 && (
           <p role="alert">Status pesanan sedang disambungkan kembali…</p>
@@ -440,26 +418,24 @@ function CustomerPage() {
             <ArrowRight size={15} />
           </button>
         ))}
-        {!onlySaved &&
-          (ready ? (
-            <Promo
-              store={store}
-              list={list}
-              visit={visit}
-              paused={!!detail || !!tracking || open}
-            />
-          ) : (
-            <div className="banner skeleton" />
-          ))}
+        {ready ? (
+          <Promo
+            store={store}
+            list={list}
+            visit={visit}
+            paused={!!detail || !!tracking || open}
+          />
+        ) : (
+          <div className="banner skeleton" />
+        )}
         {error && !open && <p role="alert">{error}</p>}
         <MenuGrid
           store={store}
           list={list}
           visit={visit}
-          {...actions}
+          add={add}
           last={last}
           counts={counts}
-          onlySaved={onlySaved}
           ready={ready}
         />
         {!!count && !detail && !tracking && (
