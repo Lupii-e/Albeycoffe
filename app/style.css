@@ -571,7 +571,7 @@ button.filter[aria-pressed="true"] {
   box-shadow:
     0 12px 30px #0003,
     0 3px 8px #0002;
-  padding: 10px 10px 10px 23px;
+  padding: 7px 7px 7px 20px;
   z-index: 3;
   animation: rise 0.42s var(--spring);
   text-align: left;
@@ -594,7 +594,7 @@ button.filter[aria-pressed="true"] {
   color: #e3d3c7;
 }
 .cart strong {
-  font-size: 16px;
+  font-size: 14px;
 }
 .cart-link {
   background: var(--caramel);
@@ -602,9 +602,10 @@ button.filter[aria-pressed="true"] {
   border-radius: 99px;
   padding: 0 19px;
   margin-left: auto;
-  min-height: 48px;
-  gap: 12px;
-  font-weight: 800;
+  min-height: 42px;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
 }
 .progress {
   width: 100%;
@@ -1159,11 +1160,28 @@ legend {
   background: var(--fill);
   box-shadow: none;
 }
+.sheet-inner:has(.receipt) {
+  padding: 18px 18px calc(14px + env(safe-area-inset-bottom));
+  font-size: 13px;
+}
+.sheet-inner:has(.receipt) h2 {
+  font-size: 18px;
+  margin: 3px 44px 14px 0;
+}
+.sheet:has(.receipt) .close {
+  top: 12px;
+  right: 14px;
+  width: 35px;
+  height: 35px;
+  min-height: 35px;
+}
 .receipt {
   background: var(--soft);
-  padding: 12px 16px;
+  padding: 8px 12px;
+  gap: 7px;
+  font-size: 12px;
   font-weight: 600;
-  border-radius: 16px;
+  border-radius: 11px;
 }
 .receipt span {
   margin-left: auto;
@@ -1171,9 +1189,9 @@ legend {
 }
 .cart-line {
   display: flex;
-  gap: 13px;
+  gap: 10px;
   align-items: center;
-  padding: 10px 0;
+  padding-block: 6px;
   border-bottom: 1px solid var(--line);
 }
 .cart-line .grow {
@@ -1182,29 +1200,43 @@ legend {
 }
 .cart-line img,
 .cart-line .placeholder {
-  width: 65px;
-  height: 65px;
-  border-radius: 14px;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 11px;
   object-fit: cover;
 }
+.cart-line h3 {
+  font-size: 14px;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
 .cart-line p {
+  font-size: 12px;
+  margin: 2px 0;
+}
+.cart-line strong {
+  display: block;
+  margin-top: 3px;
   font-size: 13px;
-  margin: 4px 0;
 }
 .cart-line .counter {
   gap: 0;
 }
 .cart-line .counter button {
-  width: 38px;
-  min-height: 40px;
+  width: 34px;
+  min-height: 34px;
 }
 .cart-line .counter b {
-  font-size: 14px;
+  font-size: 13px;
+}
+.cart-line .counter svg {
+  width: 15px;
 }
 .discard {
   display: flex;
-  width: 40px;
-  min-height: 40px;
+  width: 36px;
+  min-height: 32px;
   margin-left: auto;
   color: var(--grey);
 }
@@ -1213,13 +1245,36 @@ legend {
   color: var(--hot);
   margin: 6px 0;
 }
+.sheet .more {
+  min-height: 40px;
+  margin: 2px 0;
+  gap: 5px;
+  font-size: 12px;
+}
+.sheet .receipt ~ textarea {
+  margin: 2px 0 12px;
+  min-height: 54px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  font-size: 13px;
+  line-height: 1.4;
+}
 .subtotal {
   font-weight: 600;
-  font-size: 16px;
-  margin: 15px 0 5px;
+  font-size: 14px;
+  margin: 12px 0 4px;
 }
 .subtotal strong {
-  font-size: 20px;
+  font-size: 17px;
+}
+.subtotal + p {
+  font-size: 12px;
+}
+.sheet .receipt ~ .cta {
+  min-height: 46px;
+  font-size: 14px;
+  margin-top: 14px;
+  gap: 8px;
 }
 .sort {
   width: 100%;
@@ -1977,15 +2032,15 @@ form label,
   .cart {
     gap: 14px;
     bottom: calc(14px + env(safe-area-inset-bottom));
-    padding: 8px 8px 8px 19px;
+    padding: 6px 6px 6px 17px;
   }
   .cart-link {
-    min-height: 46px;
+    min-height: 40px;
     padding: 0 16px;
     font-size: 13px;
   }
   .cart strong {
-    font-size: 15px;
+    font-size: 14px;
   }
   .cart-count svg {
     width: 20px;
