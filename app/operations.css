@@ -876,9 +876,20 @@ body:has(.admin, .kitchen) {
 .order-filters [aria-pressed="true"] span {
   background: #ffffff26;
 }
+.menu-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.menu-filters .catalog-tabs {
+  margin-bottom: 0;
+  flex-wrap: wrap;
+}
 .menu-categories {
   flex-wrap: wrap;
-  margin-bottom: 16px;
 }
 .menu-categories button {
   border: 1px solid var(--line);
@@ -954,8 +965,12 @@ body:has(.admin, .kitchen) {
   .catalog-tabs button {
     flex: 1;
   }
-  .menu-categories {
+  .menu-filters {
     margin-bottom: 12px;
+  }
+  .menu-filters .catalog-tabs button {
+    padding-inline: 5px;
+    gap: 4px;
   }
   .menu-categories button {
     padding-inline: 10px;

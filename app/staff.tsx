@@ -62,6 +62,7 @@ function editorLabel(m: Menu) {
 }
 export default function Staff({ admin }: { admin: boolean }) {
   const [category, setCategory] = useState("");
+  const [stockFilter, setStockFilter] = useState<"Semua" | "Tersedia" | "Habis">("Semua");
   const [showCategories, setShowCategories] = useState(false);
   const [copied, setCopied] = useState("");
   useEffect(() => {
@@ -332,15 +333,25 @@ export default function Staff({ admin }: { admin: boolean }) {
   const filters: [string, number][] = [["", items.length], ...counts];
   const activeCategory = counts.has(category) ? category : "";
   const terms = query.toLowerCase().trim().split(/\s+/);
-  const matching = items.filter((m) => {
+  const results = items.filter((m) => {
     if (activeCategory && m.category !== activeCategory) return false;
     const haystack = (m.name + " " + m.category).toLowerCase();
     return terms.every((term) => haystack.includes(term));
   });
-  function go(title: string) {
-    setShowCategories(false);
+  const available = results.filter((m) => m.is_available).length;
+  const stockCounts = { Semua: results.length, Tersedia: available, Habis: results.length - available };
+  const matching = stockFilter === "Semua"
+    ? results
+    : results.filter((m) => m.is_available === (stockFilter === "Tersedia"));
+
+  function resetFilters() {
     setCategory("");
     setQuery("");
+    setStockFilter("Semua");
+  }
+  function go(title: string) {
+    setShowCategories(false);
+    resetFilters();
     setError("");
     if (title !== tab) setLoaded(false);
     setTab(title);
@@ -478,8 +489,7 @@ export default function Staff({ admin }: { admin: boolean }) {
           <button
             aria-pressed={showCategories}
             onClick={() => {
-              setCategory("");
-              setQuery("");
+              resetFilters();
               setShowCategories(true);
             }}
           >
@@ -598,21 +608,30 @@ export default function Staff({ admin }: { admin: boolean }) {
             )}
           </div>
           {loaded && items.length > 0 && (
-            <div
-              className="menu-categories"
-              role="group"
-              aria-label="Filter kategori menu"
-            >
-              {filters.map(([name, count]) => (
-                <button
-                  key={name}
-                  aria-label={name || "Semua"}
-                  aria-pressed={activeCategory === name}
-                  onClick={() => setCategory(name)}
-                >
-                  {name || "Semua"} <span>{count}</span>
-                </button>
-              ))}
+            <div className="menu-filters">
+              <div className="menu-categories" role="group" aria-label="Filter kategori menu">
+                {filters.map(([name, count]) => (
+                  <button
+                    key={name}
+                    aria-label={name || "Semua"}
+                    aria-pressed={activeCategory === name}
+                    onClick={() => setCategory(name)}
+                  >
+                    {name || "Semua"} <span>{count}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="catalog-tabs" role="group" aria-label="Filter stok menu">
+                {(["Semua", "Tersedia", "Habis"] as const).map((status) => (
+                  <button
+                    key={status}
+                    aria-pressed={stockFilter === status}
+                    onClick={() => setStockFilter(status)}
+                  >
+                    {status} <span>{stockCounts[status]}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           )}
           <section key={tab} className="inventory">
@@ -625,13 +644,8 @@ export default function Staff({ admin }: { admin: boolean }) {
                   <h3>
                     {items.length ? "Menu tidak ditemukan" : "Belum ada menu"}
                   </h3>
-                  {(query || activeCategory) && (
-                    <button
-                      onClick={() => {
-                        setQuery("");
-                        setCategory("");
-                      }}
-                    >
+                  {(query || activeCategory || stockFilter !== "Semua") && (
+                    <button onClick={resetFilters}>
                       Atur ulang filter
                     </button>
                   )}
