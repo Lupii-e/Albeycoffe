@@ -94,7 +94,7 @@ export function OrderStatus({
           <ArrowLeft size={18} />
         </button>
         <h1>Status pesanan</h1>
-        <span className="table-tag">Meja <b>{table}</b></span>
+        <span className="table-tag">{table}</span>
       </header>
       {order && (
         <>

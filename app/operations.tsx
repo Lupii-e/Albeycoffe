@@ -15,12 +15,12 @@ import {
   ChefHat,
   CalendarDays,
 } from "lucide-react";
-import { Ticket, Menu, rupiah } from "./model";
+import { DiningTable, tableLabel, Ticket, Menu, rupiah } from "./model";
 import { Sheet } from "./common";
 import { type Sale, jakartaDate, completed, advance } from "./data";
 const stages = [
   { status: "new", title: "Pesanan baru", icon: Inbox },
-  { status: "cooking", title: "Proses", icon: CookingPot },
+  { status: "cooking", title: "Diproses", icon: CookingPot },
   { status: "done", title: "Selesai", icon: CheckCheck },
 ] as const;
 const orderDate = new Intl.DateTimeFormat("id-ID", {
@@ -39,7 +39,7 @@ const orderTime = (date: string) =>
   `${orderDate.format(new Date(date))} · ${clock(date)} WIB`;
 const value = (order: Sale) =>
   order.order_items.reduce((n, l) => n + l.qty * l.unit_price, 0);
-type OrdersProps = { tickets: Ticket[]; items: Menu[] };
+type OrdersProps = { tickets: Ticket[]; items: Menu[]; tables: DiningTable[] };
 
 function TicketContents({
   order,
@@ -85,15 +85,18 @@ function TicketContents({
 }
 
 export function Board({
+  kitchen,
+  tables,
   tickets,
   items,
   busy,
   run,
 }: OrdersProps & {
+  kitchen: boolean;
   busy: boolean;
   run: (fn: () => Promise<unknown>) => Promise<void>;
 }) {
-  const [filter, setFilter] = useState("all");
+  const [filter, setFilter] = useState(kitchen ? "new" : "all");
   const [detailId, setDetailId] = useState<string | null>(null);
   const [time, setTime] = useState(Date.now);
   useEffect(() => {
@@ -113,29 +116,43 @@ export function Board({
   const photos = new Map(items.map((m) => [m.id, m.image_url]));
   const selected = current.find((order) => order.id === detailId);
   return (
-    <section className="ops">
+    <section className={kitchen ? "ops kitchen-board" : "ops"}>
       <div className="ranges">
-        <button
-          aria-pressed={filter === "all"}
-          onClick={() => setFilter("all")}
-        >
-          Semua ({current.length})
-        </button>
+        {!kitchen && (
+          <button
+            aria-pressed={filter === "all"}
+            onClick={() => setFilter("all")}
+          >
+            Semua ({current.length})
+          </button>
+        )}
         {buckets.map((b) => (
           <button
             key={b.status}
             aria-pressed={filter === b.status}
             onClick={() => setFilter(b.status)}
           >
-            {b.title} ({b.rows.length})
+            {kitchen ? (
+              <>
+                {b.title} <span>{b.rows.length}</span>
+              </>
+            ) : (
+              b.title + " (" + b.rows.length + ")"
+            )}
           </button>
         ))}
       </div>
-      <div className={"lanes " + (filter === "all" ? "" : "single-lane")}>
+      <div
+        className={!kitchen && filter !== "all" ? "lanes single-lane" : "lanes"}
+      >
         {buckets
-          .filter((b) => filter === "all" || filter === b.status)
+          .filter((b) => kitchen || filter === "all" || filter === b.status)
           .map(({ status, title, icon: Icon, rows }) => (
-            <section className={"lane " + status} key={status}>
+            <section
+              className={"lane " + status}
+              key={status}
+              data-selected={filter === status}
+            >
               <h2>
                 <Icon size={18} />
                 {title}
@@ -151,7 +168,7 @@ export function Board({
               {rows.map((o) => (
                 <article className="ticket" key={o.id}>
                   <div className="row">
-                    <h3>Meja {o.table_number}</h3>
+                    <h3>{tableLabel(o.table_number, tables)}</h3>
                     <small>#{o.id.slice(0, 6).toUpperCase()}</small>
                   </div>
                   <div className="ticket-time">
@@ -208,7 +225,7 @@ export function Board({
           <div className="order-detail">
             <h2>Detail pesanan</h2>
             <div className="row">
-              <h3>Meja {selected.table_number}</h3>
+              <h3>{tableLabel(selected.table_number, tables)}</h3>
               <small>#{selected.id.slice(0, 6).toUpperCase()}</small>
             </div>
             <p>
@@ -226,7 +243,12 @@ export function Board({
   );
 }
 
-function exportOrders(data: Sale[], start: string, end: string) {
+function exportOrders(
+  data: Sale[],
+  start: string,
+  end: string,
+  tables: DiningTable[],
+) {
   const rows = [
     [
       "Tanggal WIB",
@@ -244,7 +266,7 @@ function exportOrders(data: Sale[], start: string, end: string) {
         jakartaDate(t.updated_at),
         clock(t.updated_at),
         t.id,
-        t.table_number,
+        tableLabel(t.table_number, tables),
         l.menu_name,
         l.selected_variant.join(" / "),
         l.qty,
@@ -278,6 +300,7 @@ function exportOrders(data: Sale[], start: string, end: string) {
 }
 
 export function Overview({
+  tables,
   items,
   tickets,
   report,
@@ -405,7 +428,7 @@ export function Overview({
             <button
               className="cta"
               disabled={!rows.length || !valid}
-              onClick={() => exportOrders(rows, start, end)}
+              onClick={() => exportOrders(rows, start, end, tables)}
             >
               <Download size={17} />
               Unduh CSV
@@ -538,7 +561,7 @@ export function Overview({
               {rows.slice(0, limit).map((t) => (
                 <details key={t.id}>
                   <summary>
-                    Meja {t.table_number} · {jakartaDate(t.updated_at)}{" "}
+                    {tableLabel(t.table_number, tables)} · {jakartaDate(t.updated_at)}{" "}
                     {clock(t.updated_at)} <b>{rupiah(value(t))}</b>
                   </summary>
                   {t.note && <p>{t.note}</p>}

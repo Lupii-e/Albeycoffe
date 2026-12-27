@@ -402,12 +402,7 @@ body:has(.admin, .kitchen) {
 .single-lane .ticket {
   margin: 0;
 }
-.kitchen {
-  max-width: 1650px;
-}
-.kitchen .brand {
-  margin-bottom: 17px;
-}
+
 .kitchen header {
   margin-bottom: 0;
   flex-wrap: wrap;
@@ -434,12 +429,7 @@ body:has(.admin, .kitchen) {
 .sound-setting [role="switch"][aria-checked="true"] span {
   background: #16704d;
 }
-.kitchen nav {
-  margin-top: 17px;
-}
-.kitchen .ops .ranges {
-  margin-bottom: 8px;
-}
+
 .settings-grid {
   grid-template-columns: repeat(auto-fill, minmax(min(235px, 100%), 1fr));
 }
@@ -1090,5 +1080,325 @@ body:has(.admin, .kitchen) {
   .admin .sheet input:not([type="checkbox"], [type="file"]),
   .admin .sheet select {
     font-size: 16px;
+  }
+}
+
+.kitchen {
+  max-width: 1650px;
+  padding-top: 22px;
+  font-size: 13px;
+}
+.kitchen .brand {
+  margin-bottom: 10px;
+}
+.kitchen .brand .logo {
+  width: 115px;
+}
+.kitchen header h1 {
+  font-size: 21px;
+  letter-spacing: -.035em;
+}
+.kitchen header .row {
+  gap: 8px;
+}
+.kitchen header button {
+  min-height: 38px;
+  height: 38px;
+  font-size: 12px;
+  border-radius: 11px;
+  gap: 6px;
+}
+.kitchen .kitchen-exit {
+  background: white;
+  border: 1px solid var(--line);
+  padding: 0 12px;
+  color: var(--grey);
+}
+.kitchen nav {
+  max-width: 430px;
+  gap: 4px;
+  margin: 14px 0 18px;
+  border-radius: 12px;
+  padding: 4px;
+  background: #eae3dc;
+}
+.kitchen nav > * {
+  min-height: 37px;
+  font-size: 12px;
+  border-radius: 9px;
+}
+.kitchen nav svg {
+  width: 16px;
+}
+.kitchen .kitchen-board .ranges {
+  display: none;
+}
+.kitchen-board .lane {
+  padding: 6px;
+  border-radius: 14px;
+  min-height: 160px;
+}
+.kitchen-board .lane h2 {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 10px;
+}
+.kitchen-board .lane h2 span,
+.kitchen-board .ticket-item b,
+.kitchen-board .ticket-item p {
+  font-size: 11px;
+}
+.kitchen-board .ticket h3 {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+.kitchen-board .ticket-item strong,
+.kitchen-board .worth b {
+  font-size: 12px;
+}
+.kitchen-board .lanes {
+  gap: 12px;
+  margin: 0;
+}
+.kitchen-board .ticket {
+  padding: 11px;
+  border-radius: 10px;
+  margin-top: 6px;
+}
+.exit-confirm {
+  padding-top: 10px;
+}
+.exit-confirm > svg {
+  color: var(--hot);
+  margin-bottom: 14px;
+}
+.exit-confirm p {
+  max-width: 38ch;
+  margin: 0 0 20px;
+}
+.exit-confirm button {
+  flex: 1;
+  font-size: 13px;
+  border-radius: 12px;
+  background: var(--fill);
+}
+.exit-confirm button:last-child {
+  background: var(--ink);
+  color: white;
+}
+@media (min-width: 768px) {
+  .kitchen .sheet:has(.exit-confirm) {
+    width: min(390px, 95%);
+    border-radius: 20px;
+  }
+}
+@media (max-width: 850px) {
+  .kitchen {
+    padding: 16px 14px 50px;
+  }
+  .kitchen .brand {
+    display: none;
+  }
+  .kitchen header h1 {
+    font-size: 19px;
+  }
+  .kitchen header .row {
+    gap: 6px;
+  }
+  .kitchen header .enable-sound,
+  .kitchen .kitchen-exit {
+    padding-inline: 9px;
+    font-size: 11px;
+  }
+  .kitchen nav {
+    max-width: none;
+    margin: 12px 0;
+  }
+  .kitchen nav > * {
+    gap: 4px;
+    font-size: 11px;
+  }
+  .kitchen .kitchen-board .ranges {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr;
+    gap: 4px;
+    padding: 0;
+    margin: 0 0 12px;
+  }
+  .kitchen-board .ranges button {
+    font-size: 11px;
+    gap: 5px;
+    min-height: 42px;
+    border-radius: 10px;
+    padding: 5px 3px;
+    white-space: normal;
+    line-height: 1.3;
+  }
+  .kitchen-board .ranges span {
+    border-radius: 6px;
+    padding: 2px 5px;
+    font-size: 10px;
+    background: #a8784824;
+  }
+  .kitchen-board .ranges [aria-pressed="true"] span {
+    background: #ffffff30;
+  }
+  .kitchen-board .lane[data-selected="false"],
+  .kitchen-board .lane h2 {
+    display: none;
+  }
+  .kitchen-board .lane {
+    padding: 0;
+    background: transparent;
+    min-height: 0;
+  }
+  .kitchen-board .lane .ticket {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    margin: 0 0 10px;
+    padding: 12px;
+  }
+  .kitchen-board .lane .vacant {
+    background: white;
+    border: 1px dashed #dcd1c6;
+    padding: 34px 8px;
+    margin: 0;
+    border-radius: 14px;
+    font-size: 12px;
+  }
+}
+
+.qr-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.qr-toolbar select,
+.qr-toolbar button {
+  font-size: 13px;
+  min-height: 42px;
+  border-radius: 11px;
+  width: auto;
+  padding: 0 15px;
+  margin: 0;
+}
+.qr-toolbar select {
+  margin-right: auto;
+  max-width: 100%;
+}
+.qr-toolbar select,
+.add-table {
+  background: white;
+  border: 1px solid var(--line);
+}
+.qr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(204px, 100%), 1fr));
+  gap: 14px;
+}
+.qr-grid article {
+  min-width: 0;
+  padding: 12px 15px 6px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: white;
+  text-align: center;
+}
+.qr-grid h2 {
+  min-width: 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.qr-grid button {
+  width: 34px;
+  min-height: 34px;
+  flex: none;
+  border-radius: 9px;
+  color: var(--grey);
+  background: var(--fill);
+}
+.qr-grid img {
+  width: min(100%, 192px);
+  margin: 0 auto;
+}
+.qr-grid a {
+  display: flex;
+  min-height: 40px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--hot);
+}
+@media (max-width: 767px) {
+  .qr-toolbar {
+    gap: 8px;
+  }
+  .qr-toolbar select {
+    width: 100%;
+  }
+  .qr-toolbar button {
+    flex: 1;
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  .qr-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .qr-grid article {
+    padding: 9px 9px 4px;
+  }
+  .qr-grid h2 {
+    font-size: 13px;
+  }
+}
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+  body:has(.table-codes) {
+    background: white;
+  }
+  .admin:has(.table-codes) {
+    display: block;
+    padding: 0;
+    margin: 0;
+    min-height: auto;
+  }
+  .admin:has(.table-codes) > :not(.table-codes),
+  .table-codes > :not(.qr-grid),
+  .qr-grid button,
+  .qr-grid a {
+    display: none;
+  }
+  .qr-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 88mm);
+    gap: 5mm;
+    justify-content: center;
+  }
+  .qr-grid article {
+    break-inside: avoid;
+    height: 83mm;
+    padding: 5mm;
+    border-radius: 3mm;
+    border: 1px dashed #aaa;
+    color: black;
+  }
+  .qr-grid .row {
+    justify-content: center;
+    height: 17mm;
+  }
+  .qr-grid h2 {
+    line-height: 1.2;
+    font-size: 13pt;
+    text-align: center;
+  }
+  .qr-grid img {
+    width: 55mm;
   }
 }

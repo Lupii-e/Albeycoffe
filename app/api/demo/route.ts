@@ -1,5 +1,6 @@
 import {
   initialStore,
+  DiningTable,
   Storefront,
   lineFor,
   Menu,
@@ -50,8 +51,31 @@ export async function POST(request: Request) {
       ? JSON.parse(read("storefront"))
       : initialStore(menus);
     if (!read("storefront")) write("storefront", store);
+    const savedTables = read("tables");
+    const tables: DiningTable[] = savedTables
+      ? JSON.parse(savedTables)
+      : Array.from({ length: 5 }, (_, i) => ({
+          id: i + 1,
+          name: "Meja " + String(i + 1).padStart(2, "0"),
+        }));
     let result: unknown = true;
     switch (action) {
+      case "tables":
+        result = tables;
+        break;
+      case "saveTable": {
+        const { id, name } = data.table;
+        const row = tables.find((t) => t.id === id);
+        if (!Number.isInteger(id) || id < 1 || id > 99 || !name.trim() || name.length > 32)
+          throw Error("Periksa nomor dan nama meja.");
+        if (Boolean(row) !== data.editing || tables.some((t) =>
+          t.id !== id && t.name.toLowerCase() === name.trim().toLowerCase()))
+          throw Error("Nama atau nomor meja sudah dipakai.");
+        if (row) row.name = name.trim();
+        else tables.push({ id, name: name.trim() });
+        write("tables", tables);
+        break;
+      }
       case "kitchenSound":
         result = JSON.parse(read("kitchenSound") ?? "true");
         break;

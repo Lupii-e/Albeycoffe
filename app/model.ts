@@ -103,3 +103,9 @@ export function initialStore(items: Menu[]): Storefront {
     }),
   };
 }
+
+export type DiningTable = { id: number; name: string };
+
+export function tableLabel(number: string, tables: DiningTable[]) {
+  return tables.find((t) => t.id === Number(number))?.name ?? "Meja " + number;
+}

@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { Menu, Ticket, Line, Storefront, Category, Banner } from "./model";
+import { DiningTable, Menu, Ticket, Line, Storefront, Category, Banner } from "./model";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 export const db = url && key ? createClient(url, key) : null;
@@ -19,6 +19,23 @@ function unwrap<T>(response: { data: T; error: { message: string } | null }) {
   if (response.error) throw Error(response.error.message);
   return response.data!;
 }
+export async function diningTables(): Promise<DiningTable[]> {
+  if (!db) return local("tables");
+  return unwrap(await db.from("dining_tables").select("id,name").order("id"));
+}
+
+export async function saveTable(table: DiningTable, editing: boolean) {
+  if (!db) return local("saveTable", { table, editing });
+  const rows = db.from("dining_tables");
+  const result = await (editing
+    ? rows.update({ name: table.name }).eq("id", table.id)
+    : rows.insert(table)
+  ).select("id").single();
+  if (result.error?.code === "23505")
+    throw Error("Nama atau nomor meja sudah dipakai. Periksa daftar meja.");
+  unwrap(result);
+}
+
 export async function menus(): Promise<Menu[]> {
   return db
     ? unwrap(await db.from("menus").select("*").order("created_at"))

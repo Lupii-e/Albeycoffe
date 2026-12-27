@@ -10,8 +10,8 @@ import {
   Check,
   ArrowLeft,
 } from "lucide-react";
-import { Storefront, Menu, Line, rupiah, statusText, Ticket } from "./model";
-import { db, demo, storefront, menus, send, track } from "./data";
+import { DiningTable, tableLabel, Storefront, Menu, Line, rupiah, statusText, Ticket } from "./model";
+import { diningTables, db, demo, storefront, menus, send, track } from "./data";
 
 import { Promo, MenuGrid, Counter, ProductPage } from "./catalog";
 import { Logo, Photo, Sheet } from "./common";
@@ -131,6 +131,7 @@ function CustomerPage() {
       setError("Status pesanan hanya tersedia selama halaman ini terbuka.");
     }
   }
+  const [tables, setTables] = useState<DiningTable[]>([]);
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const raw = new URLSearchParams(location.search).get("meja") || "";
@@ -161,8 +162,13 @@ function CustomerPage() {
       }
       loading = true;
       try {
-        const [data, settings] = await Promise.all([menus(), storefront()]);
+        const [data, settings, seats] = await Promise.all([
+          menus(),
+          storefront(),
+          diningTables().catch(() => null),
+        ]);
         if (!alive) return;
+        if (seats) setTables(seats);
         setList(data);
         setStore(settings);
         setReady(true);
@@ -348,6 +354,7 @@ function CustomerPage() {
         </section>
       </main>
     );
+  const seatName = tableLabel(table, tables);
   const currentOrder = active.find((order) => order.id === tracking);
   const total = cart.reduce((sum, l) => sum + l.qty * l.unit_price, 0);
   const count = cart.reduce((sum, l) => sum + l.qty, 0);
@@ -366,7 +373,7 @@ function CustomerPage() {
     <>
       {tracking && (
         <OrderStatus
-          table={table}
+          table={seatName}
           order={currentOrder}
           loaded={tracked}
           offline={trackingError}
@@ -402,9 +409,7 @@ function CustomerPage() {
           <h1>
             <Logo />
           </h1>
-          <span className="table-tag">
-            Meja <b>{table}</b>
-          </span>
+          <span className="table-tag">{seatName}</span>
         </header>
         {trackingError && active.length > 0 && (
           <p role="alert">Status pesanan sedang disambungkan kembali…</p>
@@ -471,7 +476,7 @@ function CustomerPage() {
               <>
                 <div className="receipt">
                   <ReceiptText size={18} />
-                  Meja {table}
+                  {seatName}
                   <span>{count} item</span>
                 </div>
                 {cart.map((l, i) => {

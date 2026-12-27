@@ -193,16 +193,18 @@ body:has(.catalog, .customer-entry) {
 .progress,
 .inventory article,
 .ticket,
-.empty,
-.codes a {
+.empty {
   animation: rise 0.5s var(--spring) backwards;
 }
 .table-tag {
+  max-width: 44vw;
+  height: auto;
+  min-height: 36px;
+  overflow-wrap: anywhere;
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 36px;
-  padding: 0 10px;
+  padding: 4px 10px;
   color: #625045;
   font-size: 12px;
   font-weight: 500;
@@ -212,16 +214,11 @@ body:has(.catalog, .customer-entry) {
 }
 .table-tag:before {
   content: "";
+  flex: none;
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: var(--mocha);
-}
-.table-tag b {
-  color: var(--ink);
-  font-size: 13px;
-  padding-left: 7px;
-  border-left: 1px solid #dec9b4;
 }
 .cart-count b {
   position: absolute;
@@ -277,8 +274,7 @@ body:has(.catalog, .customer-entry) {
 }
 .cart-link,
 .state,
-.ticket small,
-.codes span {
+.ticket small {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -412,7 +408,6 @@ button.filter[aria-pressed="true"] {
   font-size: 13px;
 }
 .products,
-.codes,
 .inventory,
 .tickets {
   display: grid;
@@ -422,7 +417,6 @@ button.filter[aria-pressed="true"] {
 .product,
 .inventory article,
 .ticket,
-.codes a,
 .entry {
   background: white;
   border-radius: 24px;
@@ -677,15 +671,14 @@ body:has(.order-status) {
 }
 .order-status .table-tag {
   justify-self: end;
+  max-width: 100%;
+  line-height: 1.3;
   gap: 5px;
   padding-inline: 8px;
   background: #fffc;
 }
 .order-status .table-tag:before {
   display: none;
-}
-.order-status .table-tag b {
-  padding-left: 5px;
 }
 .order-stage {
   text-align: center;
@@ -1176,6 +1169,7 @@ legend {
   min-height: 35px;
 }
 .receipt {
+  overflow-wrap: anywhere;
   background: var(--soft);
   padding: 8px 12px;
   gap: 7px;
@@ -1184,6 +1178,7 @@ legend {
   border-radius: 11px;
 }
 .receipt span {
+  white-space: nowrap;
   margin-left: auto;
   font-weight: 500;
 }
@@ -1297,8 +1292,7 @@ input[type="checkbox"] {
 }
 textarea,
 form input:not([type="checkbox"]),
-select,
-.code-settings input {
+select {
   display: block;
   background: var(--fill);
   border-radius: 14px;
@@ -1395,8 +1389,7 @@ textarea {
 .password input {
   padding-right: 48px !important;
 }
-form label,
-.code-settings label {
+form label {
   font-weight: 600;
   display: block;
 }
@@ -1534,47 +1527,6 @@ form label,
 }
 [aria-checked="true"] span:before {
   translate: 20px;
-}
-.code-settings {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: white;
-  box-shadow: var(--shadow);
-  border-radius: 22px;
-  padding: 15px 24px;
-  gap: 14px;
-  margin-bottom: 24px;
-}
-.code-settings p {
-  text-align: right;
-  font-size: 13px;
-  overflow-wrap: anywhere;
-  min-width: 0;
-}
-.code-settings label {
-  flex: none;
-}
-.code-settings input {
-  margin: 5px 0 0;
-  padding: 10px 16px;
-  width: 108px;
-}
-.codes {
-  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
-  gap: 16px;
-}
-.codes a {
-  flex-direction: column;
-  padding: 16px;
-  max-width: 288px;
-}
-.codes span {
-  font-size: 13px;
-}
-.codes img {
-  width: 100%;
-  min-width: 0;
 }
 .upload {
   display: flex;
@@ -1978,8 +1930,7 @@ form label,
   .menu-heading p {
     font-size: 12px;
   }
-  .products,
-  .codes {
+  .products {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 15px;
   }
@@ -2171,20 +2122,6 @@ form label,
   .queue > .row {
     margin-top: 24px;
   }
-  .code-settings {
-    padding: 15px;
-  }
-  .code-settings p {
-    font-size: 11px;
-  }
-  .codes a {
-    padding: 9px 8px 14px;
-    border-radius: 18px;
-  }
-  .codes span {
-    font-size: 12px;
-    gap: 5px;
-  }
   .inventory img,
   .inventory .placeholder {
     width: 85px;
@@ -2199,8 +2136,7 @@ form label,
   .logo {
     width: 117px;
   }
-  .products,
-  .codes {
+  .products {
     gap: 10px;
   }
   .product-name,

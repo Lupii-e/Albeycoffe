@@ -19,7 +19,6 @@ import {
   QrCode,
   Clock3,
   StickyNote,
-  Download,
   ImagePlus,
   ArrowRight,
   CheckCheck,
@@ -29,12 +28,13 @@ import {
   Eye,
   EyeOff,
 } from "lucide-react";
-import QR from "qrcode";
+import { TableCodes } from "./table-codes";
 import { Logo, SearchBar, Photo, Sheet } from "./common";
-import { menuLink, Menu, Ticket, Storefront, categories, rupiah } from "./model";
+import { DiningTable, menuLink, Menu, Ticket, Storefront, categories, rupiah } from "./model";
 import { Board, Overview } from "./operations";
 import { StoreSettings } from "./store-settings";
 import {
+  diningTables,
   kitchenSound,
   setKitchenSound,
   storefront,
@@ -69,6 +69,8 @@ export default function Staff({ admin }: { admin: boolean }) {
     return () => clearTimeout(timer);
   }, [copied]);
   const [more, setMore] = useState(false);
+  const [exitOpen, setExitOpen] = useState(false);
+  const [tables, setTables] = useState<DiningTable[]>([]);
   const [manager, setManager] = useState(demo);
   const [visible, setVisible] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -87,7 +89,7 @@ export default function Staff({ admin }: { admin: boolean }) {
     [busy, setBusy] = useState(false),
     [edit, setEdit] = useState<Menu>();
   const [soundEnabled, setSoundEnabled] = useState<boolean>();
-  const refresh = useRef(() => {});
+  const refresh = useRef<() => Promise<void>>(async () => {});
   useEffect(() => {
     if (!db) {
       setAllowed(demo);
@@ -115,23 +117,28 @@ export default function Staff({ admin }: { admin: boolean }) {
       }
       loading = true;
       try {
-        const [data, next, settings, sound] = await Promise.all([
+        const needsOrders =
+          !admin || ["Dashboard", "Pesanan", "Laporan Penjualan"].includes(tab);
+        const [data, next, settings, sound, seats] = await Promise.all([
           menus(),
-          !admin ||
-          tab === "Dashboard" ||
-          tab === "Pesanan" ||
-          tab === "Laporan Penjualan"
-            ? orders()
-            : Promise.resolve([]),
+          needsOrders ? orders() : [],
           admin ? storefront() : null,
           !admin || tab === "Pengaturan Toko"
             ? kitchenSound().catch(() => null)
+            : undefined,
+          needsOrders || tab === "QR Meja"
+            ? diningTables().catch(() => null)
             : undefined,
         ]);
         if (!alive) return;
         if (fetchError) {
           setError((prev) => (prev === fetchError ? "" : prev));
           fetchError = "";
+        }
+        if (seats) setTables(seats);
+        else if (seats === null) {
+          fetchError = "Nama meja belum bisa dimuat. Mencoba lagi…";
+          setError(fetchError);
         }
         setItems(data);
         if (settings) setStore(settings);
@@ -207,7 +214,11 @@ export default function Staff({ admin }: { admin: boolean }) {
     };
   }, [allowed, admin, tab]);
   async function signOut() {
-    if (!db || !confirm("Keluar dari akun admin?")) return;
+    if (admin && !confirm("Keluar dari akun admin?")) return;
+    if (!db) {
+      location.assign("/");
+      return;
+    }
     const { error } = await db.auth.signOut({ scope: "local" });
     if (error) throw error;
   }
@@ -337,16 +348,15 @@ export default function Staff({ admin }: { admin: boolean }) {
           {!admin && soundEnabled && (
             <KitchenAlarm pending={tickets.some((t) => t.status === "new")} />
           )}
-          {!admin && db ? (
+          {!admin && (
             <button
-              className="icon"
-              aria-label="Keluar"
-              onClick={() => db?.auth.signOut()}
+              className="kitchen-exit"
+              aria-label="Keluar dari Dapur"
+              aria-haspopup="dialog"
+              onClick={() => setExitOpen(true)}
             >
-              <LogOut />
+              <LogOut size={15} /> Keluar
             </button>
-          ) : (
-            demo && !admin && <a href="/">Demo</a>
           )}
         </div>
       </header>
@@ -387,6 +397,35 @@ export default function Staff({ admin }: { admin: boolean }) {
           )
         )}
       </nav>
+      {!admin && exitOpen && (
+        <Sheet
+          label="Keluar dari Dapur"
+          close={() => !busy && setExitOpen(false)}
+        >
+          <div className="exit-confirm">
+            <LogOut size={22} />
+            <h2>Keluar dari Dapur?</h2>
+            <p>
+              Antrean dan suara pesanan di perangkat ini akan berhenti sampai
+              kamu masuk lagi.
+            </p>
+            <div className="row">
+              <button disabled={busy} onClick={() => setExitOpen(false)}>
+                Batal
+              </button>
+              <button
+                disabled={busy}
+                onClick={() => {
+                  setExitOpen(false);
+                  void run(signOut);
+                }}
+              >
+                {busy ? "Keluar…" : "Ya, keluar"}
+              </button>
+            </div>
+          </div>
+        </Sheet>
+      )}
       {admin && more && (
         <Sheet label="Menu lainnya" close={() => setMore(false)}>
           <h2>Menu lainnya</h2>
@@ -447,6 +486,7 @@ export default function Staff({ admin }: { admin: boolean }) {
             key={tab}
             items={items}
             tickets={tickets}
+            tables={tables}
             report={tab !== "Dashboard"}
             go={go}
           />
@@ -510,10 +550,17 @@ export default function Staff({ admin }: { admin: boolean }) {
           </div>
         </section>
       ) : tab === "QR Meja" ? (
-        <Codes />
+        <TableCodes tables={tables} refresh={() => refresh.current()} />
       ) : tab === "Antrean" || tab === "Pesanan" ? (
         loaded ? (
-          <Board tickets={tickets} items={items} busy={busy} run={run} />
+          <Board
+            kitchen={!admin}
+            tables={tables}
+            tickets={tickets}
+            items={items}
+            busy={busy}
+            run={run}
+          />
         ) : (
           <div className="skeleton" />
         )
@@ -631,59 +678,6 @@ export default function Staff({ admin }: { admin: boolean }) {
         </Sheet>
       )}
     </main>
-  );
-}
-function Codes() {
-  const [count, setCount] = useState(5),
-    [codes, setCodes] = useState<string[]>([]);
-  useEffect(() => {
-    let alive = true;
-    Promise.all(
-      Array.from({ length: count }, (_, i) =>
-        QR.toDataURL(
-          location.origin + "/?meja=" + String(i + 1).padStart(2, "0"),
-          { width: 800 },
-        ),
-      ),
-    ).then((data) => {
-      if (alive) setCodes(data);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [count]);
-  return (
-    <>
-      <div className="code-settings">
-        <label>
-          Jumlah meja
-          <input
-            type="number"
-            min={1}
-            max={99}
-            value={count || ""}
-            onChange={(e) =>
-              setCount(Math.min(99, Math.max(0, Math.floor(+e.target.value))))
-            }
-          />
-        </label>
-        <p>
-          Alamat menu
-          <br />
-          <b>{location.origin}</b>
-        </p>
-      </div>
-      <div className="codes">
-        {codes.map((src, i) => (
-          <a key={i} download={"Meja-" + (i + 1) + ".png"} href={src}>
-            <img src={src} alt="QR" />
-            <span>
-              <Download size={16} /> Unduh Meja {String(i + 1).padStart(2, "0")}
-            </span>
-          </a>
-        ))}
-      </div>
-    </>
   );
 }
 function PhotoSlot({
