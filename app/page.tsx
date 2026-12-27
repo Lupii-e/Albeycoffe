@@ -97,12 +97,14 @@ function CustomerPage() {
     window.scrollTo(0, 0);
   }
   function showStatus(id: string) {
-    scroll.current = window.scrollY;
-    history.pushState(
-      { fromCatalog: true },
-      "",
-      "/?meja=" + table + "&pesanan=" + encodeURIComponent(id),
-    );
+    const url = "/?meja=" + table + "&pesanan=" + encodeURIComponent(id);
+    if (detail) {
+      history.replaceState(history.state, "", url);
+      setDetail(null);
+    } else {
+      scroll.current = window.scrollY;
+      history.pushState({ fromCatalog: true }, "", url);
+    }
     setTracking(id);
     window.scrollTo(0, 0);
   }
@@ -389,6 +391,8 @@ function CustomerPage() {
             list={list}
             visit={visit}
             back={back}
+            showCart={showCart}
+            count={count}
             add={add}
             already={counts.get(detail) ?? 0}
           />
@@ -461,92 +465,95 @@ function CustomerPage() {
             </span>
           </button>
         )}
-        {open && (
-          <Sheet label="Keranjang" close={() => !busy && setOpen(false)}>
-            <h2>Keranjang</h2>
-            {cart.length === 0 ? (
-              <div className="empty">
-                <ShoppingCart />
-                <h3>Keranjang masih kosong</h3>
-                <button className="cta" onClick={() => setOpen(false)}>
-                  Lihat menu
-                </button>
-              </div>
-            ) : (
-              <>
-                <div className="receipt">
-                  <ReceiptText size={18} />
-                  {seatName}
-                  <span>{count} item</span>
-                </div>
-                {cart.map((l, i) => {
-                  const m = list.find((m) => m.id === l.menu_id);
-                  return (
-                    <div className="cart-line" key={i}>
-                      {m && <Photo menu={m} />}
-                      <div className="grow">
-                        <h3>
-                          {l.menu_name}
-                          {!m?.is_available && " · Habis"}
-                        </h3>
-                        <p>{l.selected_variant.join(" · ")}</p>
-                        <strong>{rupiah(l.unit_price * l.qty)}</strong>
-                      </div>
-                      <div>
-                        <button
-                          className="discard"
-                          aria-label={"Hapus " + l.menu_name}
-                          disabled={busy}
-                          onClick={() => change(i, -l.qty)}
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                        <Counter
-                          value={l.qty}
-                          min={0}
-                          busy={busy}
-                          onChange={(n) => change(i, n - l.qty)}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-                <button
-                  className="more"
-                  disabled={busy}
-                  onClick={() => setOpen(false)}
-                >
-                  <Plus size={17} />
-                  Pesan Menu Lain
-                </button>
-                <textarea
-                  placeholder="Catatan untuk dapur"
-                  aria-label="Catatan untuk dapur"
-                  maxLength={300}
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                />
-                <div className="row subtotal">
-                  Total pesanan<strong>{rupiah(total)}</strong>
-                </div>
-                <p>Bayar di kasir setelah selesai makan.</p>
-                {sold && (
-                  <p role="alert">Hapus menu yang habis untuk melanjutkan.</p>
-                )}
-                {error && <p role="alert">{error}</p>}
-                <button
-                  className="cta"
-                  disabled={busy || sold}
-                  onClick={checkout}
-                >
-                  {busy ? "Mengirim…" : "Kirim Pesanan"}
-                  <ArrowRight size={19} />
-                </button>
-              </>
-            )}
-          </Sheet>
-        )}
       </main>
+      {open && (
+        <Sheet label="Keranjang" close={() => !busy && setOpen(false)}>
+          <h2>Keranjang</h2>
+          {cart.length === 0 ? (
+            <div className="empty">
+              <ShoppingCart />
+              <h3>Keranjang masih kosong</h3>
+              <button className="cta" onClick={() => setOpen(false)}>
+                Lihat menu
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="receipt">
+                <ReceiptText size={18} />
+                {seatName}
+                <span>{count} item</span>
+              </div>
+              {cart.map((l, i) => {
+                const m = list.find((m) => m.id === l.menu_id);
+                return (
+                  <div className="cart-line" key={i}>
+                    {m && <Photo menu={m} />}
+                    <div className="grow">
+                      <h3>
+                        {l.menu_name}
+                        {!m?.is_available && " · Habis"}
+                      </h3>
+                      <p>{l.selected_variant.join(" · ")}</p>
+                      <strong>{rupiah(l.unit_price * l.qty)}</strong>
+                    </div>
+                    <div>
+                      <button
+                        className="discard"
+                        aria-label={"Hapus " + l.menu_name}
+                        disabled={busy}
+                        onClick={() => change(i, -l.qty)}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                      <Counter
+                        value={l.qty}
+                        min={0}
+                        busy={busy}
+                        onChange={(n) => change(i, n - l.qty)}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+              <button
+                className="more"
+                disabled={busy}
+                onClick={() => {
+                  setOpen(false);
+                  if (detail) back();
+                }}
+              >
+                <Plus size={17} />
+                Pesan Menu Lain
+              </button>
+              <textarea
+                placeholder="Catatan untuk dapur"
+                aria-label="Catatan untuk dapur"
+                maxLength={300}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+              <div className="row subtotal">
+                Total pesanan<strong>{rupiah(total)}</strong>
+              </div>
+              <p>Bayar di kasir setelah selesai makan.</p>
+              {sold && (
+                <p role="alert">Hapus menu yang habis untuk melanjutkan.</p>
+              )}
+              {error && <p role="alert">{error}</p>}
+              <button
+                className="cta"
+                disabled={busy || sold}
+                onClick={checkout}
+              >
+                {busy ? "Mengirim…" : "Kirim Pesanan"}
+                <ArrowRight size={19} />
+              </button>
+            </>
+          )}
+        </Sheet>
+      )}
     </>
   );
 }

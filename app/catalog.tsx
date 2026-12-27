@@ -161,6 +161,8 @@ type Actions = {
 export function ProductPage({
   menu,
   back,
+  showCart,
+  count,
   add,
   already,
   list,
@@ -168,6 +170,8 @@ export function ProductPage({
 }: {
   menu: Menu;
   back: () => void;
+  showCart: () => void;
+  count: number;
   already: number;
   list: Menu[];
   visit: OpenProduct;
@@ -181,16 +185,18 @@ export function ProductPage({
     .slice(0, 6);
   return (
     <main className="product-page">
+      <header className="product-nav">
+        <button className="icon" onClick={back} aria-label="Kembali ke menu">
+          <ArrowLeft />
+        </button>
+        <span>Detail Menu</span>
+        <button className="icon cart-count" onClick={showCart} aria-label={`Keranjang, ${count} item`}>
+          <ShoppingCart />
+          {count > 0 && <b>{count}</b>}
+        </button>
+      </header>
       <section>
-        <div className="product-hero">
-          <ProductGallery menu={menu} />
-          <div className="row product-nav">
-            <button className="icon" onClick={back} aria-label="Kembali ke menu">
-              <ArrowLeft />
-            </button>
-            <span>Detail Menu</span>
-          </div>
-        </div>
+        <ProductGallery menu={menu} />
         <ProductOptions menu={menu} already={already} add={add}>
           {suggestions.length > 0 && (
             <div className="related">

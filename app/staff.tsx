@@ -125,7 +125,7 @@ export default function Staff({ admin }: { admin: boolean }) {
           menus(),
           needsOrders ? orders() : [],
           admin ? storefront() : null,
-          !admin || tab === "Pengaturan Toko"
+          !admin || tab === "Pesanan" || tab === "Pengaturan Toko"
             ? kitchenSound().catch(() => null)
             : undefined,
           needsOrders || tab === "QR Meja"
@@ -365,8 +365,8 @@ export default function Staff({ admin }: { admin: boolean }) {
       <header>
         <h1>{admin ? tab : "Dapur"}</h1>
         <div className="row">
-          {!admin && soundEnabled && (
-            <KitchenAlarm pending={tickets.some((t) => t.status === "new")} />
+          {(!admin || tab === "Pesanan") && soundEnabled && (
+            <OrderAlarm pending={tickets.some((t) => t.status === "new")} />
           )}
           {!admin && (
             <button
@@ -536,7 +536,7 @@ export default function Staff({ admin }: { admin: boolean }) {
             <div>
               <h2>Suara pesanan baru</h2>
               <p>
-                Alarm di Dapur berulang sampai semua pesanan baru mulai diproses.
+                Bel di Dapur dan Pesanan berulang sampai semua pesanan baru mulai diproses.
               </p>
             </div>
             {!loaded || soundEnabled === undefined ? (
@@ -974,7 +974,7 @@ function Editor({
 }
 
 
-function KitchenAlarm({ pending }: { pending: boolean }) {
+function OrderAlarm({ pending }: { pending: boolean }) {
   const ref = useRef<HTMLAudioElement>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -1003,7 +1003,7 @@ function KitchenAlarm({ pending }: { pending: boolean }) {
     <>
       <audio
         ref={ref}
-        src="/alert.wav"
+        src="/cafe-bell.wav"
         preload="auto"
         loop={pending}
         onPlaying={() => {
