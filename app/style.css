@@ -1028,19 +1028,20 @@ body:has(.order-status) {
   margin-top: 16px;
   padding: 9px 9px 9px 16px;
   border-radius: 18px;
-  background: linear-gradient(115deg, var(--chocolate), var(--ink) 72%);
+  background: linear-gradient(110deg, #804426, var(--chocolate) 46%, #24130e);
   color: white;
   box-shadow: 0 6px 18px #2d1b1433, 0 2px 5px #2d1b1414;
 }
 .product-page .product-action .cta {
-  border-radius: 12px;
+  width: auto;
+  max-width: 52%;
+  padding: 0 18px;
+  border-radius: 10px;
   background: var(--caramel);
   color: var(--ink);
-  min-height: 46px;
-  margin: 0;
-  font-size: 13px;
-  gap: 8px;
-  flex: 1;
+  min-height: 40px;
+  margin: 0 0 0 auto;
+  font-size: 12px;
 }
 .summary > small,
 .inventory small {
